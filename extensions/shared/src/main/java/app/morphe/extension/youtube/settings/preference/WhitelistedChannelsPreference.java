@@ -68,7 +68,7 @@ import app.morphe.extension.youtube.whitelist.VideoChannel;
 import app.morphe.extension.youtube.whitelist.Whitelist;
 import app.morphe.extension.youtube.whitelist.Whitelist.WhitelistType;
 
-@SuppressWarnings({"unused", "deprecation"})
+@SuppressWarnings({ "unused", "deprecation" })
 public class WhitelistedChannelsPreference extends Preference implements Preference.OnPreferenceClickListener {
 
     private static final WhitelistType whitelistTypePlaybackSpeed = WhitelistType.PLAYBACK_SPEED;
@@ -100,6 +100,7 @@ public class WhitelistedChannelsPreference extends Preference implements Prefere
     }
 
     private void init() {
+        Class<?> dummy = Whitelist.class;
         setOnPreferenceClickListener(this);
     }
 
@@ -168,8 +169,7 @@ public class WhitelistedChannelsPreference extends Preference implements Prefere
         LinearLayout.LayoutParams scrollViewParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 0,
-                1.0f
-        );
+                1.0f);
         contentScrollView.setLayoutParams(scrollViewParams);
         contentScrollView.addView(contentLayout);
 
@@ -219,7 +219,9 @@ public class WhitelistedChannelsPreference extends Preference implements Prefere
 
                     dialogPair.first.show();
                 };
-                View entryView = getEntryView(context, author, v -> runnable.run());
+
+                View entryView = getEntryView(context, entry.getChannelId(), author, whitelistType,
+                        v -> runnable.run());
                 entryView.setTag(author);
                 contentLayout.addView(entryView);
             }
@@ -232,8 +234,7 @@ public class WhitelistedChannelsPreference extends Preference implements Prefere
         LinearLayout.LayoutParams scrollViewParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 0,
-                1.0f
-        );
+                1.0f);
         contentScrollView.setLayoutParams(scrollViewParams);
         contentScrollView.addView(contentLayout);
 
@@ -260,35 +261,61 @@ public class WhitelistedChannelsPreference extends Preference implements Prefere
         dialogPair.first.show();
     }
 
-    private static View getEntryView(Context context, CharSequence entry, View.OnClickListener onDeleteClickListener) {
+    private static View getEntryView(Context context, String channelId, String author, WhitelistType whitelistType,
+            View.OnClickListener onDeleteClickListener) {
         LinearLayout.LayoutParams entryContainerParams = new LinearLayout.LayoutParams(
                 new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT));
-        entryContainerParams.setMargins(60, 40, 60, 0);
-
-        LinearLayout.LayoutParams entryLabelLayoutParams = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-        entryLabelLayoutParams.gravity = Gravity.CENTER;
+        entryContainerParams.setMargins(0, 7, 0, 7);
 
         LinearLayout entryContainer = new LinearLayout(context);
         entryContainer.setOrientation(LinearLayout.HORIZONTAL);
         entryContainer.setLayoutParams(entryContainerParams);
 
         TextView entryLabel = new TextView(context);
-        entryLabel.setText(entry);
+        entryLabel.setText(author);
+        entryLabel.setGravity(Gravity.LEFT);
+        LinearLayout.LayoutParams entryLabelLayoutParams = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
         entryLabel.setLayoutParams(entryLabelLayoutParams);
         entryLabel.setTextSize(16);
-        entryLabel.setOnClickListener(onDeleteClickListener);
+
+        entryContainer.addView(entryLabel);
+
+        if (whitelistType == WhitelistType.PLAYBACK_SPEED) {
+            TextView speedValue = new TextView(context);
+            speedValue.setText(str("revanced_whitelist_playback_speed_value",
+                    String.valueOf(Whitelist.getCustomSpeedForChannel(channelId))));
+            speedValue.setTextSize(14);
+            speedValue.setGravity(Gravity.CENTER);
+            speedValue.setPadding(0, 0, 40, 0);
+            speedValue.setTextColor(ThemeUtils.getAppForegroundColor());
+
+            View.OnClickListener onSpeedClickListener = v -> Whitelist.showSpeedOverrideDialog(context, channelId,
+                    author, () -> {
+                        speedValue.setText(str("revanced_whitelist_playback_speed_value",
+                                String.valueOf(Whitelist.getCustomSpeedForChannel(channelId))));
+                    });
+
+            entryLabel.setOnClickListener(onSpeedClickListener);
+            speedValue.setOnClickListener(onSpeedClickListener);
+            entryContainer.addView(speedValue);
+        }
 
         ImageButton deleteButton = new ImageButton(context);
         deleteButton.setImageDrawable(ThemeUtils.getTrashButtonDrawable());
         deleteButton.setOnClickListener(onDeleteClickListener);
         deleteButton.setBackground(null);
+        deleteButton.setPadding(0, 0, 20, 0);
 
-        entryContainer.addView(entryLabel);
         entryContainer.addView(deleteButton);
+
+        if (whitelistType != WhitelistType.PLAYBACK_SPEED) {
+            entryLabel.setOnClickListener(onDeleteClickListener);
+        }
+
         return entryContainer;
     }
 
-}
+}

@@ -63,6 +63,10 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.text.InputType;
+import android.widget.EditText;
+import java.util.Map;
+import java.util.HashMap;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -527,5 +531,55 @@ public class Whitelist {
         public String getFriendlyName() {
             return friendlyName;
         }
+    }
+
+    public static float getCustomSpeedForChannel(String channelId) {
+        String serializedMap = Settings.OVERLAY_BUTTON_WHITELIST_PLAYBACK_SPEEDS_MAP.get();
+        if (!serializedMap.isEmpty()) {
+            try {
+                String[] entries = serializedMap.split("[,\n]");
+                for (String entry : entries) {
+                    String[] parts = entry.trim().split(":");
+                    if (parts.length == 2 && parts[0].trim().equals(channelId)) {
+                        return Float.parseFloat(parts[1].trim());
+                    }
+                }
+            } catch (Exception ex) { }
+        }
+        return Settings.OVERLAY_BUTTON_WHITELIST_PLAYBACK_SPEED_DEFAULT.get();
+    }
+
+    public static void setCustomSpeedForChannel(String channelId, String speed) {
+        String serializedMap = Settings.OVERLAY_BUTTON_WHITELIST_PLAYBACK_SPEEDS_MAP.get();
+        Map<String, String> speedMap = new HashMap<>();
+        if (!serializedMap.isEmpty()) {
+            String[] pairs = serializedMap.split("[,\n]");
+            for (String pair : pairs) {
+                String[] parts = pair.split(":");
+                if (parts.length == 2) speedMap.put(parts[0].trim(), parts[1].trim());
+            }
+        }
+        if (speed == null || speed.isEmpty()) speedMap.remove(channelId);
+        else speedMap.put(channelId, speed);
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<String, String> entry : speedMap.entrySet()) {
+            if (sb.length() > 0) sb.append(",");
+            sb.append(entry.getKey()).append(":").append(entry.getValue());
+        }
+        Settings.OVERLAY_BUTTON_WHITELIST_PLAYBACK_SPEEDS_MAP.save(sb.toString());
+    }
+
+    public static void showSpeedOverrideDialog(Context context, String channelId, String channelName, Runnable onComplete) {
+        EditText editText = new EditText(context);
+        editText.setHint(str("revanced_whitelist_playback_speed_dialog_hint"));
+        editText.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        editText.setText(String.valueOf(getCustomSpeedForChannel(channelId)));
+        CustomDialog.create(context, str("revanced_whitelist_playback_speed_dialog_title") + ": " + channelName, null, editText, null, () -> {
+            setCustomSpeedForChannel(channelId, editText.getText().toString());
+            if (onComplete != null) onComplete.run();
+        }, () -> {}, str("revanced_whitelist_playback_speed_reset"), () -> {
+            setCustomSpeedForChannel(channelId, null);
+            if (onComplete != null) onComplete.run();
+        }, true).first.show();
     }
 }

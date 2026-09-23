@@ -416,6 +416,7 @@ public abstract class AbstractPreferenceFragment extends PreferenceFragment {
             } else {
                 Setting.privateSetValueFromString(setting, editPreference.getText());
             }
+            editPreference.setSummary(setting.get().toString());
         } else if (pref instanceof ListPreference listPref) {
             if (applySettingToPreference) {
                 listPref.setValue(setting.get().toString());

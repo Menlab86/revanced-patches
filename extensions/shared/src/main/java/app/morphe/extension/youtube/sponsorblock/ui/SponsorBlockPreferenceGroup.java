@@ -263,6 +263,16 @@ public class SponsorBlockPreferenceGroup extends PreferenceGroup {
             });
             appearanceCategory.addPreference(showTimeWithoutSegments);
 
+            SwitchPreference calculateSpeedAndSponsorBlock = new SwitchPreference(context);
+            initializePreference(calculateSpeedAndSponsorBlock, Settings.SB_CALCULATE_SPEED_AND_SPONSORBLOCK,
+                    "morphe_sb_calculate_speed_and_sponsorblock");
+            calculateSpeedAndSponsorBlock.setOnPreferenceChangeListener((preference1, newValue) -> {
+                Settings.SB_CALCULATE_SPEED_AND_SPONSORBLOCK.save((Boolean) newValue);
+                updateUIDelayed();
+                return true;
+            });
+            appearanceCategory.addPreference(calculateSpeedAndSponsorBlock);
+
             SwitchPreference squareLayout = new SwitchPreference(context);
             initializePreference(squareLayout, Settings.SB_SQUARE_LAYOUT,
                     "revanced_sb_square_layout");

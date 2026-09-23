@@ -1088,9 +1088,35 @@ public class SegmentPlaybackController {
      */
     public static String appendTimeWithoutSegments(String totalTime) {
         try {
-            if (Settings.SB_ENABLED.get() && Settings.SB_VIDEO_LENGTH_WITHOUT_SEGMENTS.get()
-                    && !StringUtils.isAnyEmpty(totalTime, timeWithoutSegments)
-                    && !isAdProgressTextVisible()) {
+            if (!Settings.SB_ENABLED.get() || isAdProgressTextVisible()) {
+                return totalTime;
+            }
+
+            if (Settings.SB_CALCULATE_SPEED_AND_SPONSORBLOCK.get()) {
+                float speed = VideoInformation.getPlaybackSpeed();
+                long youtubeTotalTime = videoLength;
+                long youtubeCurrentTime = VideoInformation.getVideoTime();
+
+                if (youtubeTotalTime > 0) {
+                    long skippedTotal = getSkippedDuration(youtubeTotalTime);
+                    long skippedCurrent = getSkippedDuration(youtubeCurrentTime);
+
+                    long trueTotal = (long) ((youtubeTotalTime - skippedTotal) / speed);
+                    long trueCurrent = (long) ((youtubeCurrentTime - skippedCurrent) / speed);
+                    long trueRemaining = trueTotal - trueCurrent;
+
+                    String formattedTrueCurrent = formatTime(trueCurrent);
+                    String formattedTrueTotal = formatTime(trueTotal);
+                    String formattedTrueRemaining = formatTime(trueRemaining);
+
+                    // Force LTR layout, to match the same LTR video time/length layout YouTube uses for all languages
+                    // Show comprehensive adjusted information: (Elapsed / Total -Remaining)
+                    return "\u202D" + totalTime + " (" + formattedTrueCurrent + " / " + formattedTrueTotal + " -" + formattedTrueRemaining + ")";
+                }
+            }
+
+            if (Settings.SB_VIDEO_LENGTH_WITHOUT_SEGMENTS.get()
+                    && !StringUtils.isAnyEmpty(totalTime, timeWithoutSegments)) {
                 // Force LTR layout, to match the same LTR video time/length layout YouTube uses for all languages
                 return "\u202D" + totalTime + timeWithoutSegments; // u202D = left to right override
             }
@@ -1099,6 +1125,46 @@ public class SegmentPlaybackController {
         }
 
         return totalTime;
+    }
+
+    @SuppressLint("DefaultLocale")
+    private static String formatTime(long time) {
+        long hours = time / 3600000;
+        long minutes = (time / 60000) % 60;
+        long seconds = (time / 1000) % 60;
+
+        if (hours > 0) {
+            return String.format("%d:%02d:%02d", hours, minutes, seconds);
+        } else {
+            return String.format("%d:%02d", minutes, seconds);
+        }
+    }
+
+    private static long getSkippedDuration(long upToTime) {
+        if (segments == null || segments.length == 0) {
+            return 0;
+        }
+        long skippedDuration = 0;
+        for (int i = 0, length = segments.length; i < length; i++) {
+            SponsorSegment segment = segments[i];
+            if (segment.category == SegmentCategory.HIGHLIGHT) {
+                continue;
+            }
+            long start = segment.start;
+            long end = Math.min(segment.end, upToTime);
+
+            if (start >= upToTime) continue;
+
+            // To prevent nested segments from incorrectly counting additional time,
+            // check if the segment overlaps any earlier segments.
+            for (int j = 0; j < i; j++) {
+                start = Math.max(start, segments[j].end);
+            }
+            if (start < end) {
+                skippedDuration += (end - start);
+            }
+        }
+        return skippedDuration;
     }
 
     @SuppressLint("DefaultLocale")

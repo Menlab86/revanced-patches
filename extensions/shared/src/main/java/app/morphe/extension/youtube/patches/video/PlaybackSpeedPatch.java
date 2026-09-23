@@ -141,8 +141,10 @@ public class PlaybackSpeedPatch {
         }
         boolean isMusic = isMusic(videoId);
 
-        if (isWhitelisted || isIgnored || isMusic) {
+        if (isIgnored || isMusic) {
             defaultPlaybackSpeed = 1.0f;
+        } else if (isWhitelisted) {
+            defaultPlaybackSpeed = Whitelist.getCustomSpeedForChannel(currentChannelId);
         }
 
         if (defaultPlaybackSpeed > 0 && defaultPlaybackSpeed != 1.0f) {
@@ -212,9 +214,10 @@ public class PlaybackSpeedPatch {
                 }
             }
         } else if (isWhitelisted) {
-            VideoInformation.setPlaybackSpeed(1.0f);
-            VideoInformation.overridePlaybackSpeed(1.0f);
-            Logger.printDebug(() -> "changing playback speed to: 1.0, isWhitelisted: true");
+            final float customWhitelistedSpeed = Whitelist.getCustomSpeedForChannel(newlyLoadedChannelId);
+            VideoInformation.setPlaybackSpeed(customWhitelistedSpeed);
+            VideoInformation.overridePlaybackSpeed(customWhitelistedSpeed);
+            Logger.printDebug(() -> "changing playback speed to: " + customWhitelistedSpeed + ", isWhitelisted: true");
         }
     }
 
@@ -277,10 +280,13 @@ public class PlaybackSpeedPatch {
                 isIgnored = ignoredPlaybackSpeedVideoIds.containsKey(videoId);
             }
             if (isWhitelisted || isIgnored) {
-                VideoInformation.setPlaybackSpeed(1.0f);
-                VideoInformation.overridePlaybackSpeed(1.0f);
-                Logger.printDebug(() -> "Whitelisted or ignored video, forcing playback speed to: 1.0");
-                return 1.0f;
+                final float forcedSpeed = isWhitelisted
+                        ? Whitelist.getCustomSpeedForChannel(currentChannelId)
+                        : 1.0f;
+                VideoInformation.setPlaybackSpeed(forcedSpeed);
+                VideoInformation.overridePlaybackSpeed(forcedSpeed);
+                Logger.printDebug(() -> "Whitelisted or ignored video, forcing playback speed to: " + forcedSpeed);
+                return forcedSpeed;
             }
         }
 

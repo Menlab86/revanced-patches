@@ -8,11 +8,13 @@ import app.morphe.extension.youtube.settings.Settings
 import app.morphe.extension.youtube.shared.PlayerControlButton
 import app.morphe.extension.youtube.shared.RootView.isAdProgressTextVisible
 import app.morphe.extension.youtube.shared.VideoInformation
+import app.morphe.extension.youtube.utils.PlaybackSpeedIconDrawable
 import app.morphe.extension.youtube.utils.VideoUtils
 
 @Suppress("unused")
 object PlaybackSpeedDialogButton {
     private var instance: PlayerControlButton? = null
+    private var speedIcon: PlaybackSpeedIconDrawable? = null
 
     /**
      * Injection point.
@@ -30,6 +32,23 @@ object PlaybackSpeedDialogButton {
                     true
                 }
             )
+
+            // Initialize dynamic speed icon
+            val imageView = instance?.imageView()
+            if (imageView != null) {
+                speedIcon = PlaybackSpeedIconDrawable()
+                imageView.setImageDrawable(speedIcon)
+                
+                // Add listener to update speed icon text
+                VideoInformation.addOnPlaybackSpeedChangeListener {
+                    Utils.runOnMainThread {
+                        speedIcon?.updateSpeed(VideoInformation.getPlaybackSpeed())
+                    }
+                }
+                
+                // Initial update
+                speedIcon?.updateSpeed(VideoInformation.getPlaybackSpeed())
+            }
         } catch (ex: Exception) {
             Logger.printException({ "initializeButton failure" }, ex)
         }
@@ -90,4 +109,4 @@ object PlaybackSpeedDialogButton {
             )
         }
     }
-}
+}

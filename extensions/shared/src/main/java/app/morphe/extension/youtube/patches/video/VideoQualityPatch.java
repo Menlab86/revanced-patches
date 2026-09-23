@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.IntegerSetting;
@@ -99,6 +100,12 @@ public class VideoQualityPatch {
     @Nullable
     private static VideoQualityMenuInterface currentMenuInterface;
 
+    private static final List<Runnable> qualityChangeListeners = new CopyOnWriteArrayList<>();
+
+    public static void addOnQualityChangeListener(Runnable listener) {
+        if (listener != null) qualityChangeListeners.add(listener);
+    }
+
     @Nullable
     public static VideoQualityInterface[] getCurrentQualities() {
         return currentQualities;
@@ -121,6 +128,9 @@ public class VideoQualityPatch {
                 currentQuality = updatedCurrentQuality;
                 updateQualityString(updatedCurrentQuality.patch_getQualityName());
                 Logger.printDebug(() -> "Current quality changed to: " + updatedCurrentQuality);
+                for (Runnable r : qualityChangeListeners) {
+                    try { r.run(); } catch (Exception e) { Logger.printException(() -> "Quality change listener", e); }
+                }
             }
         } catch (Exception ex) {
             Logger.printException(() -> "setCurrentQuality failed", ex);

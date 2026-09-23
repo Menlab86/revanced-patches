@@ -19,6 +19,8 @@ import app.morphe.extension.youtube.settings.Settings
 import app.morphe.extension.youtube.settings.YouTubeActivityHook
 import java.lang.ref.WeakReference
 import androidx.core.graphics.createBitmap
+import android.util.TypedValue
+import android.view.ViewGroup
 
 class PlayerControlButton(
     controlsViewGroup: View,
