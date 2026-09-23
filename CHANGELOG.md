@@ -1,3 +1,538 @@
+# [4.3.0-dev.7](https://github.com/anddea/revanced-patches/compare/v4.3.0-dev.6...v4.3.0-dev.7) (2026-09-18)
+
+
+### Bug Fixes
+
+* **YouTube Music:** `Enable landscape mode` did not work in `v9.15` ([7bbef16](https://github.com/anddea/revanced-patches/commit/7bbef1676682a49b8cc9db0701262f33b86c1710))
+* **YouTube:** Videos playing in feed intermittently disappeared during playback ([f83797a](https://github.com/anddea/revanced-patches/commit/f83797aa03f922bc2bfeb6d9158a0c2ebd9ad9bd))
+
+
+### Features
+
+* **YouTube - Comments components:** Add `Hide category bar in comments` setting ([29f08a4](https://github.com/anddea/revanced-patches/commit/29f08a4e2e7741f3da07f7e1da1fce108b318805))
+* **YouTube - Hide feed components:** Add `Report AI channel` video menu entry ([16fe126](https://github.com/anddea/revanced-patches/commit/16fe126d5ca703d4adae4490c3eb9f6695848ac3))
+* **YouTube - Swipe controls:** Add `Left|Right|Top|Bottom swipe gesture` settings ([f2d85f2](https://github.com/anddea/revanced-patches/commit/f2d85f25d821fbedb2b0163b54ef4034ebe43d55))
+* **YouTube - Theme:** Add `Disable system splash` setting ([7394b74](https://github.com/anddea/revanced-patches/commit/7394b74b2bb5977de4c55b138f3d62c2daa7bfdd))
+* **YouTube - Toolbar components:** Add `Apply settings button action to You tab` setting ([83e6aaf](https://github.com/anddea/revanced-patches/commit/83e6aaf162f0a3c1111325946445c2241e1077de))
+* **YouTube - Video playback:** Add `Edit custom audio pitch presets` setting ([6755742](https://github.com/anddea/revanced-patches/commit/675574296a63cb6967dc2f86db5d69a80f13659c))
+* **YouTube - Voice over translation:** Automatic translation with startup pause ([#1806](https://github.com/anddea/revanced-patches/issues/1806)) ([925b160](https://github.com/anddea/revanced-patches/commit/925b1608051d174c1d694776ba30ce140782834e))
+* **YouTube & YouTube Music - Custom branding:** Bring back `appIcon` patch option ([90b05f3](https://github.com/anddea/revanced-patches/commit/90b05f3af1452b45b8aee07521a333bcd8d4115a))
+* **YouTube & YouTube Music - Theme:** Add `precompileLegacyThemes` patch option ([739a4de](https://github.com/anddea/revanced-patches/commit/739a4de66ea5ab9293aeb4ac05fc6efe83b94483))
+* **YouTube:** Add `Remember livestream playback position` patch ([b544bb2](https://github.com/anddea/revanced-patches/commit/b544bb27a2555329b356598a310e5b8d7ea73219))
+* **YouTube:** Replace `Disable translucent status bar` with `Status bar translucency` setting ([8fe6ef2](https://github.com/anddea/revanced-patches/commit/8fe6ef2e4b4d4741f18d1818ab5d5378408ca23c))
+* **YouTube:** Replace `Enter fullscreen mode when video starts` with `Open videos in fullscreen mode` setting ([57320eb](https://github.com/anddea/revanced-patches/commit/57320ebfe5698eba9219b70c6c0ffd84936539a3))
+
+# [4.3.0-dev.6](https://github.com/anddea/revanced-patches/compare/v4.3.0-dev.5...v4.3.0-dev.6) (2026-09-11)
+
+
+### Bug Fixes
+
+* **YouTube - Custom branding:** Avoid quadratic Android DOM scans ([#1793](https://github.com/anddea/revanced-patches/issues/1793)) ([7ee0d35](https://github.com/anddea/revanced-patches/commit/7ee0d35726dd0bfc1eebd7bf535b9e4eaa07d465))
+* **YouTube - Remove background playback restrictions:** `Disable Shorts background play` did not work for some versions ([dc72673](https://github.com/anddea/revanced-patches/commit/dc726730f67c3c6f397c4b318b42bef3de2ddf45))
+* **YouTube - Sanitize sharing links:** Update sanitation logic ([5c36c12](https://github.com/anddea/revanced-patches/commit/5c36c1214e1cc37ff4583986c50c348a1e14f813))
+* **YouTube - Video playback:** Shorts custom speed did not work for `v21+` ([0ffa062](https://github.com/anddea/revanced-patches/commit/0ffa062697d22499b173a5a5b1e058babb93d3e4))
+* **YouTube - Voice Over Translation:** Some improvements + add other providers ([6941b05](https://github.com/anddea/revanced-patches/commit/6941b053a946501b9e4f84a8f2f2f846ef8c06d5))
+* **YouTube:** `Show advanced video quality menu` did not work in newer versions ([f534867](https://github.com/anddea/revanced-patches/commit/f5348678cdacd475a1c006b5125a770015c9b106))
+* **YouTube:** Restore external downloader PiP guard on 21.04+ ([#1786](https://github.com/anddea/revanced-patches/issues/1786)) ([f8992a5](https://github.com/anddea/revanced-patches/commit/f8992a55904a6142eb681d83ccb1a6d16c2899b7))
+
+
+### Features
+
+* **YouTube - Hide player buttons:** Add option to change the player control buttons background opacity ([55f0c14](https://github.com/anddea/revanced-patches/commit/55f0c1462419b65bf067c2c4e18cd6b9a029b889))
+* **YouTube - Remove background playback restrictions:** Add `Auto pause when device is locked` setting ([5a0c6c5](https://github.com/anddea/revanced-patches/commit/5a0c6c5704405811566a6639216086b7a5f9b1b9))
+* **YouTube - Toolbar components:** Hide the search bar back button in search results screen ([138e89a](https://github.com/anddea/revanced-patches/commit/138e89a42da33738d9d6b21fef6a20dc9488474b))
+* **YouTube & YouTube Music:** Add `App refresh rate` patch ([1ee9116](https://github.com/anddea/revanced-patches/commit/1ee91163159390ade48989a790e0e6f3829f9d9f))
+* **YouTube:** Add `Disable scrolling speed limit` patch ([727a65f](https://github.com/anddea/revanced-patches/commit/727a65f1926a7134c61138cef814344c37e71f8f))
+
+# [4.3.0-dev.5](https://github.com/anddea/revanced-patches/compare/v4.3.0-dev.4...v4.3.0-dev.5) (2026-09-04)
+
+
+### Bug Fixes
+
+* **YouTube - Shorts components:** Shorts autoplay setting was ignored ([399f3ce](https://github.com/anddea/revanced-patches/commit/399f3ce0bf0f3809ae1df41c0b58573243e64097))
+
+
+### Features
+
+* **YouTube - Hide feed components:** Add `AI channel filter` settings ([2627f01](https://github.com/anddea/revanced-patches/commit/2627f01296f3b149eda7275af64a75c32bb7cd79))
+* **YouTube - Swipe controls:** Add `Disable pinch-to-zoom gesture` setting ([ddeb07e](https://github.com/anddea/revanced-patches/commit/ddeb07e1ac80db234a16daac56303f1723670fab))
+* **YouTube - Theme:** Add `Notification dot color` setting ([3e70db4](https://github.com/anddea/revanced-patches/commit/3e70db49dad41bb0db30299a9ea724e1f2882302))
+* **YouTube - Video playback:** Add `Force HDR video` setting ([5abbc44](https://github.com/anddea/revanced-patches/commit/5abbc44363cd605adabd4431ad3e0311bd90eb3d))
+* **YouTube - Voice Over Translation:** Add `Fetch latest proxy server` setting, and never update proxy worker host automatically ([c3bd938](https://github.com/anddea/revanced-patches/commit/c3bd938f28981c65580070ebda5ee4f508481b7e))
+* **YouTube - Voice Over Translation:** Add `Pause video while preparing translation` setting ([03af205](https://github.com/anddea/revanced-patches/commit/03af2055e726fa5181ea38b6c9227df842b4d996))
+* **YouTube & YouTube Music - Custom branding:** Add `Use as system splash` setting, add `Theme` patch options ([8e04b31](https://github.com/anddea/revanced-patches/commit/8e04b31968f9829b2e8da37f40b98784be6255ea))
+* **YouTube & YouTube Music - Settings:** Add `RVX settings name` setting ([c080920](https://github.com/anddea/revanced-patches/commit/c0809205552540163aa9c23cb3e76e34bba74dfa))
+* **YouTube & YouTube Music:** Add `PoToken provider` patch ([2b8d4fa](https://github.com/anddea/revanced-patches/commit/2b8d4fa51602bac4f1972224b00e7c483d618602))
+* **YouTube:** Add `Disable playlist autoplay` patch ([ccd053b](https://github.com/anddea/revanced-patches/commit/ccd053b93347dcf01af947a578287633f7a38587))
+* **YouTube:** Add `Open channel of live avatar` patch ([1b6a062](https://github.com/anddea/revanced-patches/commit/1b6a062cb2dbbb42521d145f5a4fc635517bba7e))
+* **YouTube:** Add `Save to Watch later` settings ([71b0b06](https://github.com/anddea/revanced-patches/commit/71b0b06cf9b45436d87cafa27dee8330c741eb29))
+
+# [4.3.0-dev.4](https://github.com/anddea/revanced-patches/compare/v4.3.0-dev.3...v4.3.0-dev.4) (2026-08-28)
+
+
+### Bug Fixes
+
+* **YouTube - Visual preferences icons:** Move Gemini icon to RVX section ([4da593e](https://github.com/anddea/revanced-patches/commit/4da593ed1c610fa0218d43f2dbb684c3f08fb88a))
+
+# [4.3.0-dev.3](https://github.com/anddea/revanced-patches/compare/v4.3.0-dev.2...v4.3.0-dev.3) (2026-08-28)
+
+
+### Bug Fixes
+
+* **YouTube - Disable sign in to TV popup:** Support newer versions ([9cd8c3a](https://github.com/anddea/revanced-patches/commit/9cd8c3a8c5f7e326a1ab358cf2fc6b300464f9b4))
+* **YouTube - Theme:** Keep player scrims and ambient colors stock ([cdfa8bc](https://github.com/anddea/revanced-patches/commit/cdfa8bcec99bed483e235513dcfd3c4889fd440c))
+* **YouTube - Toolbar components:** `Hide search term thumbnails` did not work for newer app versions ([6e2568a](https://github.com/anddea/revanced-patches/commit/6e2568ac53b2aa31eaa02e8cce855c89e0fb917c))
+* **YouTube & YouTube Music - Custom branding:** App disappeared from recent apps screen when custom icon was selected ([56da447](https://github.com/anddea/revanced-patches/commit/56da44734a7b1b8b98fd2ba4c9a49b7e09ecf00e))
+* **YouTube & YouTube Music - Theme:** Theme was not always applied to the splash screen ([53966bd](https://github.com/anddea/revanced-patches/commit/53966bd11e1f99a4c576088b2719112156a1edbc))
+
+
+### Features
+
+* **YouTube - Overlay buttons:** Add `Seekbar loop segment` setting ([1f69326](https://github.com/anddea/revanced-patches/commit/1f6932658379c54ef0ff04147bad35b351010e31))
+* **YouTube - Seekbar components:** Add `Enable fullscreen large seekbar` setting ([5776acc](https://github.com/anddea/revanced-patches/commit/5776accf8df3ac01c9b19815137207aab1977159))
+* **YouTube - Theme:** Add `Change foreground color` setting (`v20+`) ([664a85a](https://github.com/anddea/revanced-patches/commit/664a85a084a91f05ff835fd5632afec02b8c89df))
+* **YouTube & YouTube Music - Custom branding:** Make existing `Splash screen style` for YouTube and `Disable Cairo splash animation` for YT Music work for custom selected app icons ([4b9e566](https://github.com/anddea/revanced-patches/commit/4b9e566f28592db21ca72ca35874ad8967ab1ca8))
+* **YouTube & YouTube Music - Custom branding:** Support dynamic optional files in user-provided custom icon folders ([8f11517](https://github.com/anddea/revanced-patches/commit/8f115174d89d59f5cd45284a1b390c6e5cdfa470))
+* **YouTube & YouTube Music - Spoof video streams:** Make `TV Simply` available in signed-out or incognito mode by generating a PoToken ([d1a2959](https://github.com/anddea/revanced-patches/commit/d1a295995057daf0c703f92a3e50f51531346c8c))
+* **YouTube & YouTube Music - Theme:** Add `Splash animation size` setting ([a75e79f](https://github.com/anddea/revanced-patches/commit/a75e79f7604f4fb9181575cc4a0bc0c78fdd761e))
+* **YouTube & YouTube Music:** Remove `Material You` patch, merge it with `Theme` patch ([a8eb12c](https://github.com/anddea/revanced-patches/commit/a8eb12cf27b073aed3a5d688a386aefd1c34bbd0))
+* **YouTube Music - Flyout menu components:** Add `Override Download menu` setting ([deb3fdc](https://github.com/anddea/revanced-patches/commit/deb3fdc761dbbd2404c3205a224108759b92faa7))
+* **YouTube Music - Player components:** Add `Change navigation bar color` setting ([fdac1be](https://github.com/anddea/revanced-patches/commit/fdac1be57105b525cacea2f2cdc263101e9b367f))
+* **YouTube:** Add `Fullscreen video scale` patch ([9e91f8e](https://github.com/anddea/revanced-patches/commit/9e91f8e422ff146ff2d9aba1152000f1a7b78d4e))
+* **YouTube:** Add `Gemini` patch and `Search settings with Gemini` setting ([6fcbc7b](https://github.com/anddea/revanced-patches/commit/6fcbc7bcd3768804416b439d23520c226c3d5e8a))
+
+# [4.3.0-dev.2](https://github.com/anddea/revanced-patches/compare/v4.3.0-dev.1...v4.3.0-dev.2) (2026-08-21)
+
+
+### Bug Fixes
+
+* **YouTube Music:** Multiline settings did not act like multiline ([e3f27fb](https://github.com/anddea/revanced-patches/commit/e3f27fb020b4039252100aeac4f78d2aa39da597))
+
+
+### Features
+
+* **YouTube - Navigation bar components:** Use a different method to `Disable translucent status bar` ([e5566e0](https://github.com/anddea/revanced-patches/commit/e5566e0e1abfc409184b16229d7cb35255a197f2))
+* **YouTube - Remove background playback restrictions:** Prevent paused videos from auto-resuming after returning to app ([e5a5858](https://github.com/anddea/revanced-patches/commit/e5a5858f4c7c61a66f468601029d45d25f5df95f))
+* **YouTube - Video playback:** Add `Default playback audio pitch` setting ([8db1c08](https://github.com/anddea/revanced-patches/commit/8db1c081fcd680157ea81ca8e1e75558a159db44))
+* **YouTube & YouTube Music - Theme:** Add in-app settings for `Theme` patch ([20817e7](https://github.com/anddea/revanced-patches/commit/20817e7544e08dc0db1b2d3812bde7e9e11cb9cf))
+* **YouTube & YouTube Music:** Replace old `Custom branding name`, `Custom branding icon`, and `Custom header` patches with `Custom branding` with in-app settings ([289be0b](https://github.com/anddea/revanced-patches/commit/289be0b8bead600d4182c1e7132cf05f6daf7e9e))
+* **YouTube Music - Spoof app version:** Prolong the life of the `v6.20+` app versions for just a little while longer ([4459eb1](https://github.com/anddea/revanced-patches/commit/4459eb193e95e13d420b7be05670098d7d0f97b6))
+* **YouTube:** Add "Enable tablet layout in player" setting ([395dea3](https://github.com/anddea/revanced-patches/commit/395dea319d4bb82e29bd455dd671cac91bd129f6))
+* **YouTube:** Add `Back press in feed` setting ([f77c687](https://github.com/anddea/revanced-patches/commit/f77c6872ba9174f12e91b16f5d2a0dbc72bec1a6))
+* **YouTube:** Enable `Theme` patch by default ([3115dfd](https://github.com/anddea/revanced-patches/commit/3115dfdd029866399ba93f6c93fdd07cddb1150e))
+
+# [4.3.0-dev.1](https://github.com/anddea/revanced-patches/compare/v4.2.0...v4.3.0-dev.1) (2026-08-13)
+
+
+### Bug Fixes
+
+* **YouTube - Shorts components:** Fix custom actions issues for server-side rendered flyout menu ([aa99f45](https://github.com/anddea/revanced-patches/commit/aa99f45fdd2de58cbf137e6debb7ab3a959f1974))
+
+
+### Features
+
+* **YouTube - Navigation bar components:** Add `Navigation bar order` and `Show Search` settings ([61452b4](https://github.com/anddea/revanced-patches/commit/61452b4323382e9e5ccd4bc2e3542b191fe8b442))
+* **YouTube - Shorts components:** Add `Hide Save button` setting ([78470f2](https://github.com/anddea/revanced-patches/commit/78470f24aa5fdfaf6dc38722a1d6edc120aeb0c4))
+* **YouTube - Swipe controls:** Add separate `Horizontal swipe area` and `Vertical swipe area` settings ([b7215c7](https://github.com/anddea/revanced-patches/commit/b7215c7a9215b31e0259e4900ee8ea7b7f81d009))
+* **YouTube - Theme:** Replace `Disable splash animation` with `Splash screen style` ([40b184d](https://github.com/anddea/revanced-patches/commit/40b184de0a3326ac8cff252a80374944a6b82fba))
+* **YouTube - Toolbar components:** Add `Add to queue and open queue` button in WebView channel search results ([12a2ab4](https://github.com/anddea/revanced-patches/commit/12a2ab476cbde6c9fbaebad1e2fb5c4f710e1662))
+* **YouTube & YouTube Music:** Add sliders to settings, add `Show summaries for slider settings` setting ([58e6508](https://github.com/anddea/revanced-patches/commit/58e65084a0f5b100d9c5a116670d9a0423ebdbad))
+* **YouTube:** Replace `Hook YouTube Music actions` with `Override YouTube Music buttons` patch ([2dd90e2](https://github.com/anddea/revanced-patches/commit/2dd90e2dfeb14f50ea5ebb2b158fca29e225c1fa))
+
+# [4.2.0](https://github.com/anddea/revanced-patches/compare/v4.1.0...v4.2.0) (2026-08-07)
+
+
+### Bug Fixes
+
+* **YouTube - Hide ads:** Add missing filters ([d69d820](https://github.com/anddea/revanced-patches/commit/d69d8207f573146693038ab5d3ef023df658df41))
+* **YouTube - Hook download actions:** Prevent crash on hooking playlist download button ([9da5fa4](https://github.com/anddea/revanced-patches/commit/9da5fa4b37bd25237a25f0a60884be1444acebeb))
+* **YouTube - Seekbar components:** Fix a few issues with seekbar thumbnails ([0a9b2b5](https://github.com/anddea/revanced-patches/commit/0a9b2b5f3b48a30aa0cc1d5da2753c8896221341))
+* **YouTube - Settings:** The app language briefly changed when RVX language was updated ([c69adfd](https://github.com/anddea/revanced-patches/commit/c69adfdf11168babdb46897ea9c3e99142dbf030))
+* **YouTube - SponsorBlock:** Segments skipped only once when `Skip automatically` was selected ([1267fb8](https://github.com/anddea/revanced-patches/commit/1267fb88aae2b57de4696a3b640104967ba23268))
+* **YouTube - Wide search bar:** Fix missing wide search bar in `You` tab for `v20.51` ([2fbde74](https://github.com/anddea/revanced-patches/commit/2fbde74e24304bb954d9aba6c0d7b7cba2b0243b))
+* **YouTube & YouTube Music - Return YouTube Username:** Did not work for some versions ([b60e5c8](https://github.com/anddea/revanced-patches/commit/b60e5c86ae3a9972b685d72aac85ce1d3ca629bb))
+* **YouTube & YT Music:** Remove required fields for some patch option types ([a54b9b6](https://github.com/anddea/revanced-patches/commit/a54b9b67f5c66148162896e7e0c8cdc2cc74b4ff))
+* **YouTube Music - Disable music video in album:** Did not apply to `v9.15` ([75462be](https://github.com/anddea/revanced-patches/commit/75462be72eb55c1e58b4772c08de6b23766ca824))
+* **YouTube Music - Flyout menu:** Like button was visible in flyout menu for `v9.15` after hiding ([98e5500](https://github.com/anddea/revanced-patches/commit/98e5500b5d1f6137ea50788f299a97c17bf45a5c))
+* **YouTube Music - Hide action bar components:** Action bar buttons disappeared with specific settings ([885aa9a](https://github.com/anddea/revanced-patches/commit/885aa9adb75ab97eef9ef8ffe3908662d3e7df02))
+* **YouTube Music - Navigation bar components:** `Replace Samples button` and `Replace Upgrade button` did not apply to `v9.15` ([f1920c8](https://github.com/anddea/revanced-patches/commit/f1920c8581de94f5845898eb830464f9d8c00462))
+* **YouTube Music - Player components:** `Change player background color` did not apply to `v9.15` ([bc526f4](https://github.com/anddea/revanced-patches/commit/bc526f4d774fadf5347ee44da02a0efb5abd93ed))
+* **YouTube Music - Player components:** `Enable thick seekbar` did not work for `v9.15` ([36c85ad](https://github.com/anddea/revanced-patches/commit/36c85ad139b0e12f9a5ca817ae096ad9cf210df3))
+* **YouTube Music - Player components:** Swipe to dismiss miniplayer not working ([2dfb34e](https://github.com/anddea/revanced-patches/commit/2dfb34e4d48e9bc4bf27d7e8423f9ae7adc62b1d))
+* **YouTube Music - SponsorBlock:** Action dialog attached to parent activity ([ff7fa97](https://github.com/anddea/revanced-patches/commit/ff7fa978ea136c16400409488738e74caef10ede))
+
+
+### Features
+
+* **YouTube - Gemini:** Break long transcription sentences into smaller chunks for better subtitle experience ([dc87d8b](https://github.com/anddea/revanced-patches/commit/dc87d8b8612be02b1c2a5f6e48ef2c3707f2c572))
+* **YouTube - Hide action buttons:** Hide new action buttons ([9fe72eb](https://github.com/anddea/revanced-patches/commit/9fe72eb235c2aa1a685c9b7f93fe5612542a6967))
+* **YouTube - Hide actions buttons:** Add `Restore old video action bar` setting (`v20.21+`) ([aff0856](https://github.com/anddea/revanced-patches/commit/aff085608c3f50686351d1fc2db1dbbd2da864e8))
+* **YouTube - Hide feed components:** Add "Hide 'Invite others to message' card" setting ([0cd9f3d](https://github.com/anddea/revanced-patches/commit/0cd9f3dc088ccf33e53773dd1aa5dc19edb1a190))
+* **YouTube - Hide layout components:** Add `Explore menu` filter settings ([09b1ad9](https://github.com/anddea/revanced-patches/commit/09b1ad90cd95fb5073eaab5d9d8af15508eeebcc))
+* **YouTube - Hook download actions:** Add `Override Play next in queue` setting (`v20.21+`) ([8f4674c](https://github.com/anddea/revanced-patches/commit/8f4674c705a773965d8ef06b6e0eaf03a2472e87))
+* **YouTube - Hook download actions:** Add `Override Play next in queue` setting (for all supported versions), and remove right-side badge ([187c4b3](https://github.com/anddea/revanced-patches/commit/187c4b396d73683a4a30c4e8c4564a874d27b566))
+* **YouTube - Miniplayer:** Add `Disable playback with horizontal drag` and `Disable automatic reposition` settings ([7471cf9](https://github.com/anddea/revanced-patches/commit/7471cf9e77d76f2311265ed12a92d848157c6fe3))
+* **YouTube - Navigation bar components:** Add `Enable navigation bar animations`, and `Show Settings` settings (`v20.21+`) ([90cae4a](https://github.com/anddea/revanced-patches/commit/90cae4afdf7a006ce2ea1d549590cf0eb9f3bd51))
+* **YouTube - Overlay buttons:** Add loop segment button ([bef4820](https://github.com/anddea/revanced-patches/commit/bef4820e98ee6d275e29daa769c12a73e555051f))
+* **YouTube - Overlay buttons:** Make overlay buttons scrollable, add `Max buttons in landscape` and `Max buttons in portrait` settings ([5d46119](https://github.com/anddea/revanced-patches/commit/5d46119e2865e59c33e8f5f0937571bd7e694f3e))
+* **YouTube - Return YouTube Dislike:** Add like and dislike count to new layout action buttons ([e69522c](https://github.com/anddea/revanced-patches/commit/e69522c48fadfda51d870e01b3f91144de1fc809))
+* **YouTube - Seekbar components:** Add "Enable seekbar thumbnails" setting ([75d8969](https://github.com/anddea/revanced-patches/commit/75d8969cec5338521bc7a05dee9a8078282d6ce7))
+* **YouTube - Toolbar components:** Add `Show Settings in toolbar` setting ([fcf93bf](https://github.com/anddea/revanced-patches/commit/fcf93bf025ebfaa582206a1c5b9a3c6c1ca37854))
+* **YouTube - Wide search bar:** Add support for newer versions ([426f2f4](https://github.com/anddea/revanced-patches/commit/426f2f499a1723a8d7cca12dc1e8445c99b7b098))
+* **YouTube & YouTube Music - Spoof video streams:** Default client maintenance ([7aa53cb](https://github.com/anddea/revanced-patches/commit/7aa53cbbdd5139a63647d2e50979b00cfb8bf4e9))
+* **YouTube & YouTube Music:** Add `Settings menu filter` patch, replace old settings ([7075602](https://github.com/anddea/revanced-patches/commit/70756028d32467a36cbea0bc82a73aff8755e8df))
+* **YouTube & YouTube Music:** Rename `Disable forced auto audio tracks` to `Force original audio` ([299bbaf](https://github.com/anddea/revanced-patches/commit/299bbaf90e4721241208f502164426242446f883))
+* **YouTube Music - Flyout menu components:** Add bold `Playback speed` & `Watch on YouTube` icons ([#1648](https://github.com/anddea/revanced-patches/issues/1648)) ([519f86a](https://github.com/anddea/revanced-patches/commit/519f86ac741f0a77ffc99bca16f4941c7d4daff3))
+* **YouTube Music - Hide action bar components:** Add `Hide Details button` and `Hide Live chat replay button` settings ([6a5873e](https://github.com/anddea/revanced-patches/commit/6a5873efcbf0db5cb69a5aaccca28cf5731ef03f))
+* **YouTube Music:** Add `Third-party lyrics` patch (`v9.15`) ([972ff06](https://github.com/anddea/revanced-patches/commit/972ff0606ede43fd47fa62427b81a6ed293d5998))
+* **YouTube Music:** Add `Track crossfade` patch (`v9.15`) ([3474ed5](https://github.com/anddea/revanced-patches/commit/3474ed554a9fa103d4dd030aacbb139efa501f84))
+* **YouTube:** Add `Custom DPI` patch ([ba3bdc8](https://github.com/anddea/revanced-patches/commit/ba3bdc84864d1182dc9dc5a09b6848996109e397))
+* **YouTube:** Add `Playback in feeds` patch ([e7c191d](https://github.com/anddea/revanced-patches/commit/e7c191d03cad994993759743e6641da811a87a33))
+
+# [4.2.0-dev.14](https://github.com/anddea/revanced-patches/compare/v4.2.0-dev.13...v4.2.0-dev.14) (2026-08-07)
+
+
+### Bug Fixes
+
+* **YouTube - Seekbar components:** Fix a few issues with seekbar thumbnails ([0a9b2b5](https://github.com/anddea/revanced-patches/commit/0a9b2b5f3b48a30aa0cc1d5da2753c8896221341))
+
+# [4.2.0-dev.13](https://github.com/anddea/revanced-patches/compare/v4.2.0-dev.12...v4.2.0-dev.13) (2026-08-07)
+
+
+### Bug Fixes
+
+* **YouTube Music - Flyout menu:** Like button was visible in flyout menu for `v9.15` after hiding ([98e5500](https://github.com/anddea/revanced-patches/commit/98e5500b5d1f6137ea50788f299a97c17bf45a5c))
+
+
+### Features
+
+* **YouTube & YouTube Music:** Rename `Disable forced auto audio tracks` to `Force original audio` ([299bbaf](https://github.com/anddea/revanced-patches/commit/299bbaf90e4721241208f502164426242446f883))
+
+# [4.2.0-dev.12](https://github.com/anddea/revanced-patches/compare/v4.2.0-dev.11...v4.2.0-dev.12) (2026-08-06)
+
+
+### Bug Fixes
+
+* **YouTube - Settings:** The app language briefly changed when RVX language was updated ([c69adfd](https://github.com/anddea/revanced-patches/commit/c69adfdf11168babdb46897ea9c3e99142dbf030))
+* **YouTube - SponsorBlock:** Segments skipped only once when `Skip automatically` was selected ([1267fb8](https://github.com/anddea/revanced-patches/commit/1267fb88aae2b57de4696a3b640104967ba23268))
+* **YouTube - Wide search bar:** Fix missing wide search bar in `You` tab for `v20.51` ([2fbde74](https://github.com/anddea/revanced-patches/commit/2fbde74e24304bb954d9aba6c0d7b7cba2b0243b))
+* **YouTube Music - Player components:** `Enable thick seekbar` did not work for `v9.15` ([36c85ad](https://github.com/anddea/revanced-patches/commit/36c85ad139b0e12f9a5ca817ae096ad9cf210df3))
+
+
+### Features
+
+* **YouTube - Gemini:** Break long transcription sentences into smaller chunks for better subtitle experience ([dc87d8b](https://github.com/anddea/revanced-patches/commit/dc87d8b8612be02b1c2a5f6e48ef2c3707f2c572))
+* **YouTube - Hide feed components:** Add "Hide 'Invite others to message' card" setting ([0cd9f3d](https://github.com/anddea/revanced-patches/commit/0cd9f3dc088ccf33e53773dd1aa5dc19edb1a190))
+* **YouTube - Hide layout components:** Add `Explore menu` filter settings ([09b1ad9](https://github.com/anddea/revanced-patches/commit/09b1ad90cd95fb5073eaab5d9d8af15508eeebcc))
+* **YouTube Music:** Add `Third-party lyrics` patch (`v9.15`) ([972ff06](https://github.com/anddea/revanced-patches/commit/972ff0606ede43fd47fa62427b81a6ed293d5998))
+* **YouTube:** Add `Custom DPI` patch ([ba3bdc8](https://github.com/anddea/revanced-patches/commit/ba3bdc84864d1182dc9dc5a09b6848996109e397))
+* **YouTube:** Add `Playback in feeds` patch ([e7c191d](https://github.com/anddea/revanced-patches/commit/e7c191d03cad994993759743e6641da811a87a33))
+
+# [4.2.0-dev.11](https://github.com/anddea/revanced-patches/compare/v4.2.0-dev.10...v4.2.0-dev.11) (2026-08-03)
+
+
+### Bug Fixes
+
+* **YouTube - Hide ads:** Add missing filters ([d69d820](https://github.com/anddea/revanced-patches/commit/d69d8207f573146693038ab5d3ef023df658df41))
+
+# [4.2.0-dev.10](https://github.com/anddea/revanced-patches/compare/v4.2.0-dev.9...v4.2.0-dev.10) (2026-08-03)
+
+
+### Bug Fixes
+
+* **YouTube & YT Music:** Remove required fields for some patch option types ([a54b9b6](https://github.com/anddea/revanced-patches/commit/a54b9b67f5c66148162896e7e0c8cdc2cc74b4ff))
+
+# [4.2.0-dev.9](https://github.com/anddea/revanced-patches/compare/v4.2.0-dev.8...v4.2.0-dev.9) (2026-07-31)
+
+
+### Features
+
+* **YouTube - Seekbar components:** Add "Enable seekbar thumbnails" setting ([75d8969](https://github.com/anddea/revanced-patches/commit/75d8969cec5338521bc7a05dee9a8078282d6ce7))
+* **YouTube - Wide search bar:** Add support for newer versions ([426f2f4](https://github.com/anddea/revanced-patches/commit/426f2f499a1723a8d7cca12dc1e8445c99b7b098))
+* **YouTube Music - Flyout menu components:** Add bold `Playback speed` & `Watch on YouTube` icons ([#1648](https://github.com/anddea/revanced-patches/issues/1648)) ([519f86a](https://github.com/anddea/revanced-patches/commit/519f86ac741f0a77ffc99bca16f4941c7d4daff3))
+
+# [4.2.0-dev.8](https://github.com/anddea/revanced-patches/compare/v4.2.0-dev.7...v4.2.0-dev.8) (2026-07-24)
+
+
+### Bug Fixes
+
+* **YouTube & YouTube Music - Return YouTube Username:** Did not work for some versions ([b60e5c8](https://github.com/anddea/revanced-patches/commit/b60e5c86ae3a9972b685d72aac85ce1d3ca629bb))
+
+
+### Features
+
+* **YouTube & YouTube Music - Spoof video streams:** Default client maintenance ([7aa53cb](https://github.com/anddea/revanced-patches/commit/7aa53cbbdd5139a63647d2e50979b00cfb8bf4e9))
+* **YouTube & YouTube Music:** Add `Settings menu filter` patch, replace old settings ([7075602](https://github.com/anddea/revanced-patches/commit/70756028d32467a36cbea0bc82a73aff8755e8df))
+
+# [4.2.0-dev.7](https://github.com/anddea/revanced-patches/compare/v4.2.0-dev.6...v4.2.0-dev.7) (2026-07-16)
+
+
+### Bug Fixes
+
+* **YouTube Music - Navigation bar components:** `Replace Samples button` and `Replace Upgrade button` did not apply to `v9.15` ([f1920c8](https://github.com/anddea/revanced-patches/commit/f1920c8581de94f5845898eb830464f9d8c00462))
+
+# [4.2.0-dev.6](https://github.com/anddea/revanced-patches/compare/v4.2.0-dev.5...v4.2.0-dev.6) (2026-07-15)
+
+
+### Bug Fixes
+
+* **YouTube Music - Disable music video in album:** Did not apply to `v9.15` ([75462be](https://github.com/anddea/revanced-patches/commit/75462be72eb55c1e58b4772c08de6b23766ca824))
+* **YouTube Music - Player components:** `Change player background color` did not apply to `v9.15` ([bc526f4](https://github.com/anddea/revanced-patches/commit/bc526f4d774fadf5347ee44da02a0efb5abd93ed))
+
+# [4.2.0-dev.5](https://github.com/anddea/revanced-patches/compare/v4.2.0-dev.4...v4.2.0-dev.5) (2026-07-14)
+
+
+### Bug Fixes
+
+* **YouTube Music - SponsorBlock:** Action dialog attached to parent activity ([ff7fa97](https://github.com/anddea/revanced-patches/commit/ff7fa978ea136c16400409488738e74caef10ede))
+
+
+### Features
+
+* **YouTube Music - Hide action bar components:** Add `Hide Details button` and `Hide Live chat replay button` settings ([6a5873e](https://github.com/anddea/revanced-patches/commit/6a5873efcbf0db5cb69a5aaccca28cf5731ef03f))
+
+# [4.2.0-dev.4](https://github.com/anddea/revanced-patches/compare/v4.2.0-dev.3...v4.2.0-dev.4) (2026-07-10)
+
+
+### Bug Fixes
+
+* **YouTube - Hook download actions:** Prevent crash on hooking playlist download button ([9da5fa4](https://github.com/anddea/revanced-patches/commit/9da5fa4b37bd25237a25f0a60884be1444acebeb))
+
+# [4.2.0-dev.3](https://github.com/anddea/revanced-patches/compare/v4.2.0-dev.2...v4.2.0-dev.3) (2026-07-10)
+
+
+### Bug Fixes
+
+* **YouTube Music - Player components:** Swipe to dismiss miniplayer not working ([2dfb34e](https://github.com/anddea/revanced-patches/commit/2dfb34e4d48e9bc4bf27d7e8423f9ae7adc62b1d))
+
+
+### Features
+
+* **YouTube - Hook download actions:** Add `Override Play next in queue` setting (for all supported versions), and remove right-side badge ([187c4b3](https://github.com/anddea/revanced-patches/commit/187c4b396d73683a4a30c4e8c4564a874d27b566))
+* **YouTube - Miniplayer:** Add `Disable playback with horizontal drag` and `Disable automatic reposition` settings ([7471cf9](https://github.com/anddea/revanced-patches/commit/7471cf9e77d76f2311265ed12a92d848157c6fe3))
+
+# [4.2.0-dev.2](https://github.com/anddea/revanced-patches/compare/v4.2.0-dev.1...v4.2.0-dev.2) (2026-07-03)
+
+
+### Bug Fixes
+
+* **YouTube Music - Hide action bar components:** Action bar buttons disappeared with specific settings ([885aa9a](https://github.com/anddea/revanced-patches/commit/885aa9adb75ab97eef9ef8ffe3908662d3e7df02))
+
+
+### Features
+
+* **YouTube - Hook download actions:** Add `Override Play next in queue` setting (`v20.21+`) ([8f4674c](https://github.com/anddea/revanced-patches/commit/8f4674c705a773965d8ef06b6e0eaf03a2472e87))
+* **YouTube - Toolbar components:** Add `Show Settings in toolbar` setting ([fcf93bf](https://github.com/anddea/revanced-patches/commit/fcf93bf025ebfaa582206a1c5b9a3c6c1ca37854))
+* **YouTube Music:** Add `Track crossfade` patch (`v9.15`) ([3474ed5](https://github.com/anddea/revanced-patches/commit/3474ed554a9fa103d4dd030aacbb139efa501f84))
+
+# [4.2.0-dev.1](https://github.com/anddea/revanced-patches/compare/v4.1.0...v4.2.0-dev.1) (2026-06-26)
+
+
+### Features
+
+* **YouTube - Hide action buttons:** Hide new action buttons ([9fe72eb](https://github.com/anddea/revanced-patches/commit/9fe72eb235c2aa1a685c9b7f93fe5612542a6967))
+* **YouTube - Hide actions buttons:** Add `Restore old video action bar` setting (`v20.21+`) ([aff0856](https://github.com/anddea/revanced-patches/commit/aff085608c3f50686351d1fc2db1dbbd2da864e8))
+* **YouTube - Navigation bar components:** Add `Enable navigation bar animations`, and `Show Settings` settings (`v20.21+`) ([90cae4a](https://github.com/anddea/revanced-patches/commit/90cae4afdf7a006ce2ea1d549590cf0eb9f3bd51))
+* **YouTube - Overlay buttons:** Add loop segment button ([bef4820](https://github.com/anddea/revanced-patches/commit/bef4820e98ee6d275e29daa769c12a73e555051f))
+* **YouTube - Overlay buttons:** Make overlay buttons scrollable, add `Max buttons in landscape` and `Max buttons in portrait` settings ([5d46119](https://github.com/anddea/revanced-patches/commit/5d46119e2865e59c33e8f5f0937571bd7e694f3e))
+* **YouTube - Return YouTube Dislike:** Add like and dislike count to new layout action buttons ([e69522c](https://github.com/anddea/revanced-patches/commit/e69522c48fadfda51d870e01b3f91144de1fc809))
+
+# [4.1.0](https://github.com/anddea/revanced-patches/compare/v4.0.0...v4.1.0) (2026-06-16)
+
+
+### Bug Fixes
+
+* **YouTube - Change share sheet:** System share sheet did not work previously ([cfd5406](https://github.com/anddea/revanced-patches/commit/cfd5406bb33bc765bf8027b3cca4f99050230491))
+* **YouTube - Disable resuming Shorts on startup:** Failed on `v20.05.46` ([dcf233e](https://github.com/anddea/revanced-patches/commit/dcf233e2961c6b43e21f721948a7d5b5512c1419))
+* **YouTube - Flyout menu components:** Quality menu was always hidden ([f92e67e](https://github.com/anddea/revanced-patches/commit/f92e67e5325a86d872d539155229c8ae64a0ec7e))
+* **YouTube - Settings:** Crashed upon launch in some cases ([42f97f3](https://github.com/anddea/revanced-patches/commit/42f97f336aba8e3888d34faf8640ab950f8d5f94))
+* **YouTube - Shorts components:** Action buttons were missing in older versions ([4d0d982](https://github.com/anddea/revanced-patches/commit/4d0d9824945d9ff8798427bbff1df32910896dda))
+* **YouTube - Shorts components:** Quality menu had a background blackbox visual bug ([d07e875](https://github.com/anddea/revanced-patches/commit/d07e875f8f42481d621f547ebd4dd3b6b4bc358c))
+* **YouTube - Toolbar components:** Channel search rendered a blank screen for specific locales ([62d624d](https://github.com/anddea/revanced-patches/commit/62d624d5caf34b2d3b389aceb117159d6d7ac333))
+* **YouTube - Toolbar components:** Channel search rendered blank screen under specific network conditions ([34f74b0](https://github.com/anddea/revanced-patches/commit/34f74b09b72f6b604c1dc3224e1e5f483c048080))
+* **YouTube - Video playback:** Speed was capped at 2x for `v20.34+` ([3cb6a25](https://github.com/anddea/revanced-patches/commit/3cb6a25b2b43eed5c4aae8f054f32e5a0cdaa814))
+* **YouTube - Visual preferences icons:** Custom branding icons scaling issues fixed ([376fd4e](https://github.com/anddea/revanced-patches/commit/376fd4e929441a4ce0133dc8ecbe431db8f48639))
+* **YouTube - Voice Over Translation:** Requesting audio translation did not work ([7fe8ff3](https://github.com/anddea/revanced-patches/commit/7fe8ff3585f3e0d3dc91e63b192cdbe4a520d10e))
+* **YouTube Music - Settings:** Import/Export settings did not work ([46e0b15](https://github.com/anddea/revanced-patches/commit/46e0b1592ec09e489bb2ee9d6560e60f04a10f92))
+* **YouTube Music:** `v6.2x.xx` failed to patch ([541263e](https://github.com/anddea/revanced-patches/commit/541263e74d6b8be88e6dd1007feb80c6077dbd77))
+
+
+### Features
+
+* **Reddit:** Drop support, migrated to and updated in [Morphe](https://github.com/MorpheApp/morphe-patches/) ([be90cb1](https://github.com/anddea/revanced-patches/commit/be90cb16cbd17e452a944283c24e26afb9b17efd))
+* **YouTube - Hide comments components:** Add `Enable comments carousel filter` setting ([5f857aa](https://github.com/anddea/revanced-patches/commit/5f857aa9bb393f75517a9c5fb073eafb982b9c22))
+* **YouTube - Hide layout components:** Add `Hide 'Sync to video' button` setting ([9ed1bf6](https://github.com/anddea/revanced-patches/commit/9ed1bf62425731016485b34e566338ddc2dc00e0))
+* **YouTube - Navigation bar components:** Add `Disable auto-hiding navigation bar` setting ([812ca4b](https://github.com/anddea/revanced-patches/commit/812ca4b2c1781618aa77d9317b2a733ee6373b27))
+* **YouTube - Settings:** Add `Disable bold icons` setting ([52e022c](https://github.com/anddea/revanced-patches/commit/52e022c36b75f9d0ea0e8bea23fab844f6c66d75))
+* **YouTube - Shorts components:** Add Yandex VOT to custom flyout actions, fix custom actions flyout menu ([84e91ed](https://github.com/anddea/revanced-patches/commit/84e91edb3d6afb3cbb058cb9dd56e375ac2bd62c))
+* **YouTube - SponsorBlock:** Add submit `Highlight` segments and fix saved time calculation ([a48c18e](https://github.com/anddea/revanced-patches/commit/a48c18eafca6b5bf41b1f009108d85eff005adc9))
+* **YouTube - Toolbar components:** Add `Hide search bar back button` setting ([fb378b1](https://github.com/anddea/revanced-patches/commit/fb378b15f07761a5390c4f5dd379f67ae841d84d))
+* **YouTube - Toolbar components:** Add channel search ([970fb5b](https://github.com/anddea/revanced-patches/commit/970fb5b22b8f025477c33e2b53a20efc1fb0a377))
+* **YouTube - Voice Over Translation:** Add authorization support for requesting live voice translation ([#1555](https://github.com/anddea/revanced-patches/issues/1555)) ([1999294](https://github.com/anddea/revanced-patches/commit/19992946b872a3a9c8bb61506f576c8653c89cdd))
+* **YouTube - Voice Over Translation:** Automatically retrieve latest VOT host ([71c8919](https://github.com/anddea/revanced-patches/commit/71c8919b74e86efaff3b7676399ceeb2a009e8b9))
+* **YouTube Music - Settings:** Add search to preferences ([b0fa388](https://github.com/anddea/revanced-patches/commit/b0fa388b0c67f298c7c603a21ad211bf20e3c6b6))
+* **YouTube:** Add support for `v20.51.39` ([cb37d72](https://github.com/anddea/revanced-patches/commit/cb37d72a434d96daabccb7d3ebdac324b50d2777))
+
+# [4.1.0-dev.9](https://github.com/anddea/revanced-patches/compare/v4.1.0-dev.8...v4.1.0-dev.9) (2026-06-15)
+
+
+### Bug Fixes
+
+* **YouTube - Toolbar components:** Channel search rendered a blank screen for specific locales ([62d624d](https://github.com/anddea/revanced-patches/commit/62d624d5caf34b2d3b389aceb117159d6d7ac333))
+
+# [4.1.0-dev.8](https://github.com/anddea/revanced-patches/compare/v4.1.0-dev.7...v4.1.0-dev.8) (2026-06-12)
+
+
+### Bug Fixes
+
+* **YouTube - Toolbar components:** Channel search rendered blank screen under specific network conditions ([34f74b0](https://github.com/anddea/revanced-patches/commit/34f74b09b72f6b604c1dc3224e1e5f483c048080))
+
+
+### Features
+
+* **YouTube - Toolbar components:** Add `Hide search bar back button` setting ([fb378b1](https://github.com/anddea/revanced-patches/commit/fb378b15f07761a5390c4f5dd379f67ae841d84d))
+
+# [4.1.0-dev.7](https://github.com/anddea/revanced-patches/compare/v4.1.0-dev.6...v4.1.0-dev.7) (2026-06-11)
+
+
+### Bug Fixes
+
+* **YouTube - Shorts components:** Action buttons were missing in older versions ([4d0d982](https://github.com/anddea/revanced-patches/commit/4d0d9824945d9ff8798427bbff1df32910896dda))
+
+
+### Features
+
+* **YouTube - Hide layout components:** Add `Hide 'Sync to video' button` setting ([9ed1bf6](https://github.com/anddea/revanced-patches/commit/9ed1bf62425731016485b34e566338ddc2dc00e0))
+* **YouTube - Toolbar components:** Add channel search ([970fb5b](https://github.com/anddea/revanced-patches/commit/970fb5b22b8f025477c33e2b53a20efc1fb0a377))
+
+# [4.1.0-dev.6](https://github.com/anddea/revanced-patches/compare/v4.1.0-dev.5...v4.1.0-dev.6) (2026-06-10)
+
+
+### Features
+
+* **YouTube - Voice Over Translation:** Add authorization support for requesting live voice translation ([#1555](https://github.com/anddea/revanced-patches/issues/1555)) ([1999294](https://github.com/anddea/revanced-patches/commit/19992946b872a3a9c8bb61506f576c8653c89cdd))
+
+# [4.1.0-dev.5](https://github.com/anddea/revanced-patches/compare/v4.1.0-dev.4...v4.1.0-dev.5) (2026-06-06)
+
+
+### Bug Fixes
+
+* **YouTube - Shorts components:** Quality menu had a background blackbox visual bug ([d07e875](https://github.com/anddea/revanced-patches/commit/d07e875f8f42481d621f547ebd4dd3b6b4bc358c))
+* **YouTube - Visual preferences icons:** Custom branding icons scaling issues fixed ([376fd4e](https://github.com/anddea/revanced-patches/commit/376fd4e929441a4ce0133dc8ecbe431db8f48639))
+
+
+### Features
+
+* **YouTube - Settings:** Add `Disable bold icons` setting ([52e022c](https://github.com/anddea/revanced-patches/commit/52e022c36b75f9d0ea0e8bea23fab844f6c66d75))
+
+# [4.1.0-dev.4](https://github.com/anddea/revanced-patches/compare/v4.1.0-dev.3...v4.1.0-dev.4) (2026-06-04)
+
+
+### Bug Fixes
+
+* **YouTube - Flyout menu components:** Quality menu was always hidden ([f92e67e](https://github.com/anddea/revanced-patches/commit/f92e67e5325a86d872d539155229c8ae64a0ec7e))
+* **YouTube - Settings:** Crashed upon launch in some cases ([42f97f3](https://github.com/anddea/revanced-patches/commit/42f97f336aba8e3888d34faf8640ab950f8d5f94))
+
+
+### Features
+
+* **YouTube - Shorts components:** Add Yandex VOT to custom flyout actions, fix custom actions flyout menu ([84e91ed](https://github.com/anddea/revanced-patches/commit/84e91edb3d6afb3cbb058cb9dd56e375ac2bd62c))
+
+# [4.1.0-dev.3](https://github.com/anddea/revanced-patches/compare/v4.1.0-dev.2...v4.1.0-dev.3) (2026-06-01)
+
+
+### Bug Fixes
+
+* **YouTube - Disable resuming Shorts on startup:** Failed on `v20.05.46` ([dcf233e](https://github.com/anddea/revanced-patches/commit/dcf233e2961c6b43e21f721948a7d5b5512c1419))
+* **YouTube - Video playback:** Speed was capped at 2x for `v20.34+` ([3cb6a25](https://github.com/anddea/revanced-patches/commit/3cb6a25b2b43eed5c4aae8f054f32e5a0cdaa814))
+* **YouTube Music - Settings:** Import/Export settings did not work ([46e0b15](https://github.com/anddea/revanced-patches/commit/46e0b1592ec09e489bb2ee9d6560e60f04a10f92))
+
+
+### Features
+
+* **YouTube - Navigation bar components:** Add `Disable auto-hiding navigation bar` setting ([812ca4b](https://github.com/anddea/revanced-patches/commit/812ca4b2c1781618aa77d9317b2a733ee6373b27))
+* **YouTube - Voice Over Translation:** Automatically retrieve latest VOT host ([71c8919](https://github.com/anddea/revanced-patches/commit/71c8919b74e86efaff3b7676399ceeb2a009e8b9))
+
+# [4.1.0-dev.2](https://github.com/anddea/revanced-patches/compare/v4.1.0-dev.1...v4.1.0-dev.2) (2026-05-29)
+
+
+### Features
+
+* **YouTube Music - Settings:** Add search to preferences ([b0fa388](https://github.com/anddea/revanced-patches/commit/b0fa388b0c67f298c7c603a21ad211bf20e3c6b6))
+* **YouTube:** Add support for `v20.51.39` ([cb37d72](https://github.com/anddea/revanced-patches/commit/cb37d72a434d96daabccb7d3ebdac324b50d2777))
+
+# [4.1.0-dev.1](https://github.com/anddea/revanced-patches/compare/v4.0.1-dev.1...v4.1.0-dev.1) (2026-05-22)
+
+
+### Bug Fixes
+
+* **YouTube - Change share sheet:** System share sheet did not work previously ([cfd5406](https://github.com/anddea/revanced-patches/commit/cfd5406bb33bc765bf8027b3cca4f99050230491))
+* **YouTube - Voice Over Translation:** Requesting audio translation did not work ([7fe8ff3](https://github.com/anddea/revanced-patches/commit/7fe8ff3585f3e0d3dc91e63b192cdbe4a520d10e))
+
+
+### Features
+
+* **Reddit:** Drop support, migrated to and updated in [Morphe](https://github.com/MorpheApp/morphe-patches/) ([be90cb1](https://github.com/anddea/revanced-patches/commit/be90cb16cbd17e452a944283c24e26afb9b17efd))
+* **YouTube - Hide comments components:** Add `Enable comments carousel filter` setting ([5f857aa](https://github.com/anddea/revanced-patches/commit/5f857aa9bb393f75517a9c5fb073eafb982b9c22))
+* **YouTube - SponsorBlock:** Add submit `Highlight` segments and fix saved time calculation ([a48c18e](https://github.com/anddea/revanced-patches/commit/a48c18eafca6b5bf41b1f009108d85eff005adc9))
+
+## [4.0.1-dev.1](https://github.com/anddea/revanced-patches/compare/v4.0.0...v4.0.1-dev.1) (2026-05-15)
+
+
+### Bug Fixes
+
+* **YouTube Music:** `v6.2x.xx` failed to patch ([541263e](https://github.com/anddea/revanced-patches/commit/541263e74d6b8be88e6dd1007feb80c6077dbd77))
+
+# [4.0.0](https://github.com/anddea/revanced-patches/compare/v3.16.0...v4.0.0) (2026-03-27)
+
+
+### Bug Fixes
+
+* ARSCLib compatibility ([#1404](https://github.com/anddea/revanced-patches/issues/1404)) ([bc75d5a](https://github.com/anddea/revanced-patches/commit/bc75d5a4b05be0915beeafdda6307b014bffcce4))
+* **Spoof Wi-Fi connection:** Failed previously ([7187215](https://github.com/anddea/revanced-patches/commit/718721561056a4d2ab225caad6b755c77e07328a))
+* **YouTube - Custom branding name:** Custom name did not apply properly ([02b5519](https://github.com/anddea/revanced-patches/commit/02b55191134f012087684f4ef99693413d5e65b2))
+* **YouTube - GmsCore:** Crashes because of the wrong intent ([829ec70](https://github.com/anddea/revanced-patches/commit/829ec708013b8a4aa66b8de59c74d0d307491e1b))
+* **YouTube - Hide action buttons:** Fix empty spaces when hiding buttons ([bda1ddb](https://github.com/anddea/revanced-patches/commit/bda1ddba6959fd7d25dcb8952d986440ea7d9670))
+* **YouTube - Overlay buttons:** Gemini summary could use the wrong markdown for titles ([aac78fd](https://github.com/anddea/revanced-patches/commit/aac78fdb7ce2980647f723c0f3b92f7e4e38c795))
+* **YouTube - Voice Over Translation:** Do not show the VOT button if the patch is disabled ([48abec6](https://github.com/anddea/revanced-patches/commit/48abec6b41a1b878a2d24cfb2cf31fb2984c6a72))
+* **YouTube & YT Music:** Fix the app crash caused by incorrect resource attribution ([5247736](https://github.com/anddea/revanced-patches/commit/5247736538743e4cec1075dce5d2ba1998816009))
+* **YouTube:** Resolved patching error caused by an unexpected array value ([ca3772e](https://github.com/anddea/revanced-patches/commit/ca3772e18029b2b843f7af3b7137390cefeec6a6))
+
+
+### Code Refactoring
+
+* Migrate to Morphe patcher ([44d12f2](https://github.com/anddea/revanced-patches/commit/44d12f217ca72783c0000c09a3f77f6b0854d490))
+
+
+### Features
+
+* **YouTube - Gemini:** Redesign, support multiple API keys, add `Ask about this video` ([374b0e5](https://github.com/anddea/revanced-patches/commit/374b0e55b94c00a2a9da4d20bf58108ca71a433e))
+* **YouTube - Hide ads:** Add `Hide player popup ads` setting ([06275f4](https://github.com/anddea/revanced-patches/commit/06275f4cf47c039833bf9e5e8ad8442378245a24))
+* **YouTube - Overlay buttons:** Add `Gemini 3.1 Flash Lite Preview` and update prompt ([36bca64](https://github.com/anddea/revanced-patches/commit/36bca64ec6112e96d10c55f083492d30f8032e25))
+* **YouTube - Overlay buttons:** Use cascade of Gemini models ([56db9b3](https://github.com/anddea/revanced-patches/commit/56db9b3195033ce39af66e8d49b09b436d4419e0))
+* **YouTube - Set transcript cookies:** Add "Fix transcript" setting ([7c42e04](https://github.com/anddea/revanced-patches/commit/7c42e042387d0708991450649f8d03ae0176a278))
+* **YouTube - Shorts components:** Add Open Shorts with `Regular player fullscreen` ([a5985e9](https://github.com/anddea/revanced-patches/commit/a5985e9bf5078ec7f5296a89e4c78667750e8903))
+* **YouTube - Voice Over Translation:** Add Yandex voice-over translation ([#1370](https://github.com/anddea/revanced-patches/issues/1370)) ([889118e](https://github.com/anddea/revanced-patches/commit/889118eb63e2e33560347ad5c0b065d9784150f2))
+* **YouTube - Voice Over Translation:** Volume patch fixes, audio proxy, immediate pause on video stop ([#1382](https://github.com/anddea/revanced-patches/issues/1382)) ([6ac278c](https://github.com/anddea/revanced-patches/commit/6ac278cc65b8e55d9f434c8b479665a00c17bedc))
+* **YouTube & YT Music - Spoof video streams:** Match Morphe ([43cab65](https://github.com/anddea/revanced-patches/commit/43cab65290c3ca17c3d56a952479f1d20b83cf36))
+* **YouTube, YT Music & Reddit:** Add credits ([b20f2f1](https://github.com/anddea/revanced-patches/commit/b20f2f1cb8e35ddc9cf9d7e1f8d6f84e81d462a1))
+* **YouTube:** Add `Reload video` patch & reduce patches bundle size ([33fdf51](https://github.com/anddea/revanced-patches/commit/33fdf51520946ae35ba2181eaf17d6ad7c2cc44e))
+* **YouTube:** Remove `Change live ring click action` patch ([bc40616](https://github.com/anddea/revanced-patches/commit/bc406169a060e9da486b67a0a3436a46154dd035))
+
+
+### BREAKING CHANGES
+
+* Patches are now migrated to Morphe patcher
+
+Signed-off-by: Aaron Veil <70171475+anddea@users.noreply.github.com>
+
+# [4.0.0-dev.13](https://github.com/anddea/revanced-patches/compare/v4.0.0-dev.12...v4.0.0-dev.13) (2026-03-26)
+
+
+### Features
+
+* **YouTube - Gemini:** Redesign, support multiple API keys, add `Ask about this video` ([374b0e5](https://github.com/anddea/revanced-patches/commit/374b0e55b94c00a2a9da4d20bf58108ca71a433e))
+
 # [4.0.0-dev.12](https://github.com/anddea/revanced-patches/compare/v4.0.0-dev.11...v4.0.0-dev.12) (2026-03-25)
 
 

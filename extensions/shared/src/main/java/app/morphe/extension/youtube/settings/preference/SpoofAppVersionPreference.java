@@ -45,10 +45,11 @@ public class SpoofAppVersionPreference extends CustomDialogListPreference {
      * Enum representing supported YouTube Music app with their display names, package names.
      */
     private enum AppVersion {
+        YT_21_11_484(),
         YT_20_20_42(),
         YT_20_13_41(),
         YT_20_05_46(),
-        OTHER(sf("revanced_spoof_app_version_other_item").toString());
+        OTHER(sf("revanced_external_downloader_other_item").toString());
 
         @NonNull
         public static AppVersion findAppVersion(String versionName) {

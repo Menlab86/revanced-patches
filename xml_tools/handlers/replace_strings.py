@@ -1,3 +1,5 @@
+# Copyright (C) 2026 anddea
+
 """Module for updating XML strings from source to target files."""
 
 from __future__ import annotations
@@ -14,12 +16,57 @@ from utils.xml_processor import XMLProcessor
 
 if TYPE_CHECKING:
     from pathlib import Path
+    from xml.etree import ElementTree as ET
 
 logger = logging.getLogger("xml_tools")
 
+MORPHE_STRING_NAME_REPLACEMENTS: tuple[tuple[str, str], ...] = (
+    ("morphe_hide_filter_bar_in_comments_", "revanced_hide_category_bar_in_comments_"),
+    ("morphe_remember_live_stream_", "morphe_remember_livestream_"),
+    ("morphe_spoof_app_version_target_entry_21_11", "revanced_spoof_app_version_target_entry_21_11_484"),
+)
+
+
+def _normalize_morphe_string_name(name: str) -> str:
+    """Normalize Morphe string names to the naming used by this project."""
+    for source_prefix, target_prefix in MORPHE_STRING_NAME_REPLACEMENTS:
+        if name.startswith(source_prefix):
+            return target_prefix + name[len(source_prefix) :]
+
+    return name
+
+
+def _replace_morphe_brand_text(element: ET.Element) -> bool:
+    """Replace Morphe branding only inside string text nodes."""
+    changed = False
+    for node in element.iter():
+        if node.text and "Morphe" in node.text:
+            node.text = node.text.replace("Morphe", "RVX")
+            changed = True
+        if node.tail and "Morphe" in node.tail:
+            node.tail = node.tail.replace("Morphe", "RVX")
+            changed = True
+
+    return changed
+
+
+def replace_morphe_brand_text_in_file(path: Path) -> None:
+    """Replace Morphe branding in an existing strings.xml file."""
+    _, root, _ = XMLProcessor.parse_file(path)
+    if root is None:
+        return
+
+    changed = False
+    for elem in root.findall(".//string"):
+        changed = _replace_morphe_brand_text(elem) or changed
+
+    if changed:
+        XMLProcessor.write_file(path, root)
+        logger.debug("Updated Morphe branding in %s", path)
+
 
 def _find_source_translation_files(source_base_path: Path, lang_code: str, app: str) -> list[Path]:
-    """Find source translation files for the app and the shared-youtube directory.
+    """Find source translation files for the app, shared, and shared-youtube directories.
 
     Matches 'ar' to 'values-ar-rSA', 'in' to 'values-in', etc.
 
@@ -44,10 +91,15 @@ def _find_source_translation_files(source_base_path: Path, lang_code: str, app: 
         if app_file.exists():
             found_paths.append(app_file)
 
-        # Check for shared-youtube strings
-        shared_file = matching_dir / "shared-youtube/strings.xml"
+        # Check for shared strings
+        shared_file = matching_dir / "shared/strings.xml"
         if shared_file.exists():
             found_paths.append(shared_file)
+
+        # Check for shared-youtube strings
+        shared_yt_file = matching_dir / "shared-youtube/strings.xml"
+        if shared_yt_file.exists():
+            found_paths.append(shared_yt_file)
 
     return found_paths
 
@@ -67,6 +119,10 @@ def update_strings(
 
     """
     blacklist: set[str] = {
+        "morphe_settings_name_entry_1",
+        "morphe_settings_name_entry_2",
+        "morphe_settings_name_entry_3",
+        "morphe_settings_name_entry_4",
         "revanced_enable_swipe_brightness_summary_off",
         "revanced_enable_swipe_brightness_summary_on",
         "revanced_enable_swipe_volume_summary_off",
@@ -90,11 +146,12 @@ def update_strings(
 
         # Update existing strings or add new ones
         for original_name, data in source_strings.items():
-            names_to_process = [original_name]
+            normalized_name = _normalize_morphe_string_name(original_name)
+            names_to_process = [normalized_name]
 
             # Always add a copy of the string renamed to 'revanced' if applicable
-            if original_name.startswith("morphe_"):
-                names_to_process.append("revanced_" + original_name[7:])
+            if normalized_name.startswith("morphe_"):
+                names_to_process.append("revanced_" + normalized_name[7:])
 
             # Skip if any of the derived names are blacklisted
             if any(name in blacklist for name in names_to_process):
@@ -107,6 +164,7 @@ def update_strings(
             for name in names_to_process:
                 new_elem: Any = DefusedET.fromstring(data["text"])
                 new_elem.set("name", name)
+                _replace_morphe_brand_text(new_elem)
 
                 if name in existing_elements:
                     existing_elem: Any = existing_elements[name]
@@ -133,6 +191,7 @@ def update_base_strings(base_path: Path, rvx_base_path: Path) -> None:
     rvx_source_path = rvx_base_path / "settings/host/values/strings.xml"
     if rvx_source_path.exists():
         update_strings(source_path, rvx_source_path)
+    replace_morphe_brand_text_in_file(source_path)
 
 
 def sync_translations(translations_path: Path, rvx_base_path: Path) -> None:
@@ -168,6 +227,8 @@ def update_translations_with_keys(
 ) -> None:
     """Update translation strings with specific keys."""
     source_base_path = base_dir / "src/main/resources/addresources"
+    if not source_base_path.exists():
+        source_base_path = base_dir / "patches/src/main/resources/addresources"
 
     for lang_dir in translations_path.iterdir():
         if not lang_dir.is_dir():

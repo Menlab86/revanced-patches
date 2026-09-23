@@ -1,27 +1,56 @@
+/*
+ * Copyright 2026 Morphe.
+ * https://github.com/MorpheApp/morphe-patches
+ *
+ * Portions of this file are modified by anddea:
+ * Copyright (C) 2026 anddea
+ * https://github.com/anddea/revanced-patches
+ *
+ * Original hard forked code:
+ * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
+ *
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
+ */
+
 package app.morphe.extension.shared.spoof;
 
-import android.app.Activity;
-import android.app.Application;
 import android.net.Uri;
 import android.text.TextUtils;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-
-import java.lang.ref.WeakReference;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
 
-import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.requests.Route;
+import app.morphe.extension.shared.patches.PatchStatus;
 import app.morphe.extension.shared.settings.AppLanguage;
-import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.SharedYouTubeSettings;
-import app.morphe.extension.shared.spoof.requests.StreamingDataRequest;
+import app.morphe.extension.shared.spoof.requests.StreamOrDetailsDataRequest;
+import app.morphe.extension.shared.spoof.requests.VisitorIdRequester;
+import app.morphe.extension.shared.utils.Logger;
+import app.morphe.extension.shared.utils.Utils;
 
 @SuppressWarnings("unused")
 public class SpoofVideoStreamsPatch {
+    public static volatile Map<String, String> currentVideoRequestHeader;
+    public static String pageIDHeaderValue = "";
+
+    public static final class SpoofVideoStreamsAvailability implements Setting.Availability {
+        @Override
+        public boolean isAvailable() {
+            return !PatchStatus.PoTokenProvider() || !SharedYouTubeSettings.POTOKEN_PROVIDER.get();
+        }
+
+        @Override
+        public List<Setting<?>> getParentSettings() {
+            return List.of(SharedYouTubeSettings.POTOKEN_PROVIDER);
+        }
+    }
 
     public static final class JavaScriptClientAvailability implements Setting.Availability {
         @Override
@@ -35,79 +64,50 @@ public class SpoofVideoStreamsPatch {
         }
     }
 
-    public static final class JavaScriptHashAvailability implements Setting.Availability {
-        @Override
-        public boolean isAvailable() {
-            return SharedYouTubeSettings.SPOOF_VIDEO_STREAMS.isAvailable() && preferredClient.requireJS &&
-                    SharedYouTubeSettings.SPOOF_VIDEO_STREAMS_DISABLE_PLAYER_JS_UPDATE.get();
-        }
-
-        @Override
-        public List<Setting<?>> getParentSettings() {
-            return List.of(
-                    SharedYouTubeSettings.SPOOF_VIDEO_STREAMS,
-                    SharedYouTubeSettings.SPOOF_VIDEO_STREAMS_DISABLE_PLAYER_JS_UPDATE
-            );
-        }
-    }
-
-    /**
-     * Domain used for internet connectivity verification.
-     * It has an empty response body and is only used to check for a 204 response code.
-     * <p>
-     * If an unreachable IP address (127.0.0.1) is used, no response code is provided.
-     * <p>
-     * YouTube handles unreachable IP addresses without issue.
-     * YouTube Music has an issue with waiting for the Cronet connect timeout of 30s on mobile networks.
-     * <p>
-     * Using a VPN or DNS can temporarily resolve this issue,
-     * But the ideal workaround is to avoid using an unreachable IP address.
-     */
     private static final String INTERNET_CONNECTION_CHECK_URI_STRING = "https://www.google.com/gen_204";
     private static final Uri INTERNET_CONNECTION_CHECK_URI = Uri.parse(INTERNET_CONNECTION_CHECK_URI_STRING);
 
-    private static final boolean SPOOF_VIDEO_STREAMS = SharedYouTubeSettings.SPOOF_VIDEO_STREAMS.get();
+    private static final boolean SPOOF_VIDEO_STREAMS = isPatchIncluded() && SharedYouTubeSettings.SPOOF_VIDEO_STREAMS.get();
 
-    @Nullable
-    private static volatile AppLanguage languageOverride;
+    @NonNull
+    private static volatile Locale localeOverride = AppLanguage.DEFAULT.getLocale();
 
-    private static volatile ClientType preferredClient = ClientType.ANDROID_REEL;
-
-    private static WeakReference<Application> mainActivityRef = new WeakReference<>(null);
+    private static volatile ClientType preferredClient = ClientType.VISIONOS_1_02;
 
     /**
-     * Injection point.
+     * Older YouTube Music versions use {@code get_watch} instead of a player URL
+     * containing the video id. The id is held until that request reaches the
+     * request builder, where its authentication headers are available.
      */
-    public static void setMainActivity(Activity activity) {
-        mainActivityRef = new WeakReference<>(activity.getApplication());
-    }
+    private static final AtomicReference<String> pendingLegacyVideoId = new AtomicReference<>("");
 
-    public static Application getApplication() {
-        return mainActivityRef.get();
-    }
-
-    /**
-     * @return If this patch was included during patching.
-     */
     public static boolean isPatchIncluded() {
-        return false;  // Modified during patching.
+        return false;
     }
 
-    @Nullable
-    public static AppLanguage getLanguageOverride() {
-        return languageOverride;
+    @NonNull
+    public static Locale getLocaleOverride() {
+        return localeOverride;
     }
 
     /**
-     * @param language Language override for non-authenticated requests.
+     * @param locale Locale override for non-authenticated requests.
      */
-    public static void setLanguageOverride(@Nullable AppLanguage language) {
-        languageOverride = language;
+    public static void setLocaleOverride(@Nullable Locale locale) {
+        if (locale != null) {
+            localeOverride = locale;
+        }
     }
 
     public static void setClientsToUse(List<ClientType> availableClients, ClientType client) {
         preferredClient = Objects.requireNonNull(client);
-        StreamingDataRequest.setClientOrderToUse(availableClients, client);
+
+        if (SPOOF_VIDEO_STREAMS) {
+            StreamOrDetailsDataRequest.setClientOrderToUse(availableClients, client);
+
+            // Prefetch visitorId for default client.
+            Utils.runOnBackgroundThread(() -> VisitorIdRequester.getVisitorId(client));
+        }
     }
 
     public static ClientType getPreferredClient() {
@@ -115,70 +115,68 @@ public class SpoofVideoStreamsPatch {
     }
 
     public static boolean spoofingToClientWithNoMultiAudioStreams() {
-        return isPatchIncluded()
-                && SPOOF_VIDEO_STREAMS
-                && !preferredClient.supportsMultiAudioTracks;
+        return SPOOF_VIDEO_STREAMS && !preferredClient.supportsMultiAudioTracks;
+    }
+
+    public static boolean spoofingToClientWithSABROrSpoofingDisabled() {
+        return !SPOOF_VIDEO_STREAMS || preferredClient.requireSABR;
     }
 
     /**
-     * Injection point.
-     * Blocks /get_watch requests by returning an unreachable URI.
-     *
-     * @param playerRequestUri The URI of the player request.
-     * @return An unreachable URI if the request is a /get_watch request, otherwise the original URI.
+     * Injection point for legacy YouTube Music player responses.
      */
+    public static void setPendingLegacyVideoId(@NonNull String videoId) {
+        if (SPOOF_VIDEO_STREAMS) {
+            pendingLegacyVideoId.set(videoId);
+        }
+    }
+
     public static Uri blockGetWatchRequest(Uri playerRequestUri) {
         if (SPOOF_VIDEO_STREAMS) {
             try {
                 String path = playerRequestUri.getPath();
 
                 if (path != null && path.contains("get_watch")) {
+                    if (!TextUtils.isEmpty(pendingLegacyVideoId.get())) {
+                        return playerRequestUri;
+                    }
                     Logger.printDebug(() -> "Blocking 'get_watch' by returning internet connection check URI");
-
                     return INTERNET_CONNECTION_CHECK_URI;
                 }
             } catch (Exception ex) {
                 Logger.printException(() -> "blockGetWatchRequest failure", ex);
             }
         }
-
         return playerRequestUri;
     }
 
     /**
      * Injection point.
-     * <p>
-     * Blocks /get_watch requests by returning an unreachable URI.
-     * /att/get requests are used to obtain a PoToken challenge.
-     * See: <a href="https://github.com/FreeTubeApp/FreeTube/blob/4b7208430bc1032019a35a35eb7c8a84987ddbd7/src/botGuardScript.js#L15">botGuardScript.js#L15</a>
-     * <p>
-     * Since the Spoof streaming data patch was implemented because a valid PoToken cannot be obtained,
-     * Blocking /att/get requests are not a problem.
+     * Blocks '/get_watch' endpoint requests by returning an unreachable URI.
+     *
+     * @param innerTubeRequestBuilder The URI builder of the InnerTube request.
+     * @return An unreachable URI builder for '/get_watch', otherwise the original builder.
      */
-    public static String blockGetAttRequest(String originalUrlString) {
+    public static Uri.Builder blockGetWatchRequest(Uri.Builder innerTubeRequestBuilder) {
         if (SPOOF_VIDEO_STREAMS) {
             try {
-                var originalUri = Uri.parse(originalUrlString);
-                String path = originalUri.getPath();
+                Uri playerRequestUri = innerTubeRequestBuilder.build();
+                String path = playerRequestUri.getPath();
 
-                if (path != null && path.contains("att/get")) {
-                    Logger.printDebug(() -> "Blocking 'att/get' by returning internet connection check URI");
-
-                    return INTERNET_CONNECTION_CHECK_URI_STRING;
+                if (path != null && path.contains("get_watch")) {
+                    if (!TextUtils.isEmpty(pendingLegacyVideoId.get())) {
+                        return innerTubeRequestBuilder;
+                    }
+                    Logger.printDebug(() -> "Blocking 'get_watch' by returning internet connection check URI");
+                    return INTERNET_CONNECTION_CHECK_URI.buildUpon();
                 }
             } catch (Exception ex) {
-                Logger.printException(() -> "blockGetAttRequest failure", ex);
+                Logger.printException(() -> "blockGetWatchRequest failure", ex);
             }
         }
-
-        return originalUrlString;
+        return innerTubeRequestBuilder;
     }
 
-    /**
-     * Injection point.
-     * <p>
-     * Blocks /initplayback requests.
-     */
     public static String blockInitPlaybackRequest(String originalUrlString) {
         if (SPOOF_VIDEO_STREAMS) {
             try {
@@ -187,153 +185,155 @@ public class SpoofVideoStreamsPatch {
 
                 if (path != null && path.contains("initplayback")) {
                     Logger.printDebug(() -> "Blocking 'initplayback' by returning internet connection check URI");
-
                     return INTERNET_CONNECTION_CHECK_URI_STRING;
                 }
             } catch (Exception ex) {
                 Logger.printException(() -> "blockInitPlaybackRequest failure", ex);
             }
         }
-
         return originalUrlString;
     }
 
-    /**
-     * Injection point.
-     */
     public static boolean isSpoofingEnabled() {
         return SPOOF_VIDEO_STREAMS;
     }
 
-    /**
-     * Injection point.
-     * Only invoked when playing a livestream on an Apple client.
-     */
     public static boolean fixHLSCurrentTime(boolean original) {
-        if (!SPOOF_VIDEO_STREAMS) {
-            return original;
+        if (SPOOF_VIDEO_STREAMS) {
+            return false;
         }
-        return false;
+        return original;
     }
 
-    /**
-     * Injection point.
-     * Fix audio stuttering in YouTube Music.
-     */
     public static boolean disableSABR() {
-        return SPOOF_VIDEO_STREAMS;
+        return SPOOF_VIDEO_STREAMS && !StreamOrDetailsDataRequest.getLastSpoofedClientUseSABR();
     }
 
-    /**
-     * Injection point.
-     * Turns off a feature flag that interferes with spoofing.
-     */
     public static boolean useMediaFetchHotConfigReplacement(boolean original) {
         if (original) {
             Logger.printDebug(() -> "useMediaFetchHotConfigReplacement is set on");
         }
-
         if (!SPOOF_VIDEO_STREAMS) {
             return original;
         }
         return false;
     }
 
-    /**
-     * Injection point.
-     * Turns off a feature flag that interferes with video playback.
-     */
     public static boolean usePlaybackStartFeatureFlag(boolean original) {
         if (original) {
             Logger.printDebug(() -> "usePlaybackStartFeatureFlag is set on");
         }
-
         if (!SPOOF_VIDEO_STREAMS) {
             return original;
         }
         return false;
     }
 
-    /**
-     * Injection point.
-     * Turns off a feature flag that interferes with video playback.
-     */
+    public static boolean useReelItemWatchResponseFeatureFlag(boolean original) {
+        if (original) {
+            Logger.printDebug(() -> "useReelItemWatchResponse is set on");
+        }
+        if (!SPOOF_VIDEO_STREAMS) {
+            return original;
+        }
+        return false;
+    }
+
     public static boolean useMediaSessionFeatureFlag(boolean original) {
         if (original) {
             Logger.printDebug(() -> "useMediaSessionFeatureFlag is set on");
         }
-
         if (!SPOOF_VIDEO_STREAMS) {
             return original;
         }
         return false;
     }
 
-    /**
-     * Injection point.
-     */
     public static void fetchStreams(String url, Map<String, String> requestHeaders) {
         if (SPOOF_VIDEO_STREAMS) {
             try {
                 Uri uri = Uri.parse(url);
                 String path = uri.getPath();
+                if (path != null && path.contains("get_watch")) {
+                    String legacyVideoId = pendingLegacyVideoId.getAndSet("");
+                    if (!TextUtils.isEmpty(legacyVideoId)) {
+                        currentVideoRequestHeader = requestHeaders;
+                        StreamOrDetailsDataRequest.fetchStreamRequest(
+                                legacyVideoId, false, currentVideoRequestHeader);
+                    }
+                    return;
+                }
                 if (path == null || !path.contains("player")) {
                     return;
                 }
 
-                // 'get_drm_license' has no video ID and appears to happen when waiting for a paid video to start.
-                // 'heartbeat' has no video  and appears to be only after playback has started.
-                // 'refresh' has no video ID and appears to happen when waiting for a livestream to start.
-                // 'ad_break' has no video ID.
                 if (path.contains("get_drm_license") || path.contains("heartbeat")
                         || path.contains("refresh") || path.contains("ad_break")) {
-                    Logger.printDebug(() -> "Ignoring path: " + path);
                     return;
                 }
 
                 String id = uri.getQueryParameter("id");
                 if (id == null) {
-                    Logger.printException(() -> "Ignoring request with no ID: " + url);
                     return;
                 }
+                boolean isInline = "1".equals(uri.getQueryParameter("inline"));
 
-                StreamingDataRequest.fetchRequest(id, requestHeaders);
+                currentVideoRequestHeader = requestHeaders;
+                StreamOrDetailsDataRequest.fetchStreamRequest(id, isInline, currentVideoRequestHeader);
             } catch (Exception ex) {
                 Logger.printException(() -> "buildRequest failure", ex);
             }
         }
     }
 
-    /**
-     * Injection point.
-     * Fix playback by replace the streaming data.
-     * Called after {@link #fetchStreams(String, Map)}.
-     */
     @Nullable
     public static byte[] getStreamingData(String videoId) {
         if (SPOOF_VIDEO_STREAMS) {
             try {
-                StreamingDataRequest request = StreamingDataRequest.getRequestForVideoId(videoId);
+                StreamOrDetailsDataRequest request = StreamOrDetailsDataRequest.getStreamRequestForVideoId(videoId);
                 if (request != null) {
-                    // This hook is always called off the main thread,
-                    // but this can later be called for the same video ID from the main thread.
-                    // This is not a concern, since the fetch will always be finished
-                    // and never block the main thread.
-                    // But if debugging, then still verify this is the situation.
-                    if (BaseSettings.DEBUG.get() && !request.fetchCompleted() && Utils.isCurrentlyOnMainThread()) {
-                        Logger.printException(() -> "Error: Blocking main thread");
-                    }
-
-                    var stream = request.getStream();
-                    if (stream != null) {
-                        Logger.printDebug(() -> "Overriding video stream: " + videoId);
+                    var buffers = (StreamOrDetailsDataRequest.StreamData) request.getStreamDetails();
+                    if (buffers != null) {
+                        byte[] stream = buffers.streamingData();
+                        Logger.printInfo(() -> "SpoofVideoStreams: Overriding video stream: " + videoId);
                         return stream;
+                    } else {
+                        Logger.printWarn(() -> "SpoofVideoStreams: Stream buffers null or fetch failed for: " + videoId);
+                    }
+                } else {
+                    Logger.printWarn(() -> "SpoofVideoStreams: StreamRequest not found in cache for: " + videoId);
+                }
+            } catch (Exception ex) {
+                Logger.printException(() -> "getStreamingData failure", ex);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Injection point.
+     * Fix playback by replace the player config.
+     * Called after {@link #getStreamingData(String)}.
+     */
+    @Nullable
+    public static byte[] getPlayerConfig(String videoId) {
+        if (SPOOF_VIDEO_STREAMS) {
+            try {
+                StreamOrDetailsDataRequest request = StreamOrDetailsDataRequest.getStreamRequestForVideoId(videoId);
+                if (request != null) {
+                    var buffers = (StreamOrDetailsDataRequest.StreamData) request.getStreamDetails();
+                    if (buffers != null) {
+                        byte[] config = buffers.playerConfig();
+                        if (config != null) {
+                            Logger.printDebug(() -> "Overriding player config: " + videoId);
+                            return config;
+                        }
                     }
                 }
 
-                Logger.printDebug(() -> "Not overriding streaming data (video stream is null): " + videoId);
+                Logger.printDebug(() -> "Not overriding player config: " + videoId);
             } catch (Exception ex) {
-                Logger.printException(() -> "getStreamingData failure", ex);
+                Logger.printException(() -> "getPlayerConfig failure", ex);
             }
         }
 
@@ -342,8 +342,30 @@ public class SpoofVideoStreamsPatch {
 
     /**
      * Injection point.
-     * Called after {@link #getStreamingData(String)}.
+     * Called after {@link #getPlayerConfig(String)}.
      */
+    public static boolean hasAndroidMedia(String videoId) {
+        if (SPOOF_VIDEO_STREAMS) {
+            try {
+                StreamOrDetailsDataRequest request = StreamOrDetailsDataRequest.getStreamRequestForVideoId(videoId);
+                if (request != null) {
+                    var buffers = (StreamOrDetailsDataRequest.StreamData) request.getStreamDetails();
+                    if (buffers != null) {
+                        return buffers.hasAndroidMedia();
+                    }
+                }
+            } catch (Exception ex) {
+                Logger.printException(() -> "hasAndroidMedia failure", ex);
+            }
+        }
+
+        return false;
+    }
+
+    public static StreamOrDetailsDataRequest fetchDetails(Route.CompiledRoute videoDetailsEndpoint, String videoId) {
+        return StreamOrDetailsDataRequest.getDetailsRequest(videoDetailsEndpoint, videoId, currentVideoRequestHeader);
+    }
+
     @Nullable
     public static byte[] removeVideoPlaybackPostBody(Uri uri, int method, byte[] postData) {
         if (SPOOF_VIDEO_STREAMS) {
@@ -359,25 +381,29 @@ public class SpoofVideoStreamsPatch {
                 Logger.printException(() -> "removeVideoPlaybackPostBody failure", ex);
             }
         }
-
         return postData;
     }
 
-    /**
-     * Injection point.
-     */
     public static String appendSpoofedClient(String videoFormat) {
         try {
             if (SPOOF_VIDEO_STREAMS && SharedYouTubeSettings.SPOOF_VIDEO_STREAMS_STATS_FOR_NERDS.get()
                     && !TextUtils.isEmpty(videoFormat)) {
-                // Force LTR layout, to match the same LTR video time/length layout YouTube uses for all languages.
-                return "\u202D" + videoFormat + "\u2009(" // u202D = left to right override
-                        + StreamingDataRequest.getLastSpoofedClientName() + ")";
+                return "\u202D" + videoFormat + "\u2009("
+                        + StreamOrDetailsDataRequest.getLastSpoofedClientName() + ")";
             }
         } catch (Exception ex) {
             Logger.printException(() -> "appendSpoofedClient failure", ex);
         }
-
         return videoFormat;
+    }
+
+    public static void setAccountIdentity(@Nullable String newlyPageIDHeaderValue, boolean newlyLoadedIncognitoStatus) {
+        if (newlyPageIDHeaderValue != null) {
+            var newlyPageIDHeaderEmpty = newlyPageIDHeaderValue.isEmpty();
+            pageIDHeaderValue = newlyPageIDHeaderEmpty ? "" : newlyPageIDHeaderValue;
+            if (!newlyPageIDHeaderEmpty) {
+                Logger.printDebug(() -> "new PageID Header value loaded: " + newlyPageIDHeaderValue);
+            }
+        }
     }
 }
