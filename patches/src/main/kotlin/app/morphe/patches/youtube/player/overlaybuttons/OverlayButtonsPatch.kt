@@ -93,7 +93,6 @@ import app.morphe.patches.youtube.video.information.videoTimeHook
 import app.morphe.util.ResourceGroup
 import app.morphe.util.Utils.printWarn
 import app.morphe.util.copyResources
-import app.morphe.util.copyXmlNode
 import app.morphe.util.doRecursively
 import app.morphe.util.findElementByAttributeValue
 import app.morphe.util.findFreeRegister
@@ -102,6 +101,7 @@ import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstInstructionReversed
 import app.morphe.util.indexOfFirstInstructionReversedOrThrow
+import app.morphe.util.inputStreamFromBundledResourceOrThrow
 import app.morphe.util.lowerCaseOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -242,6 +242,7 @@ val overlayButtonsPatch = resourcePatch(
         cfBottomUIPatch,
         dismissPlayerHookPatch,
         geminiButton,
+        legacyOverlayButtonsPatch,
         pipStateHookPatch,
         playerControlsPatch,
         playlistPatch,
@@ -340,6 +341,7 @@ val overlayButtonsPatch = resourcePatch(
             "youtube/overlaybuttons/shared",
             ResourceGroup(
                 "drawable",
+                "revanced_overlay_button_background.xml",
                 "playlist_repeat_button.xml",
                 "playlist_shuffle_button.xml",
                 "revanced_always_visible_timestamp_button_icon.xml",
@@ -418,66 +420,96 @@ val overlayButtonsPatch = resourcePatch(
         )
 
         // Merge XML nodes from the host to their respective XML files.
-        copyXmlNode(
-            "youtube/overlaybuttons/shared/host",
-            "layout/youtube_controls_bottom_ui_container.xml",
-            "android.support.constraint.ConstraintLayout"
+        val overlayButtonsHostLayoutFileName = "layout/youtube_controls_bottom_ui_container.xml"
+        val bottomControlsLayoutFileNames = arrayOf(
+            "youtube_controls_bottom_ui_container.xml",
+            "youtube_video_exploder_controls_bottom_ui_container.xml",
         )
 
-        document("res/layout/youtube_controls_bottom_ui_container.xml").use { document ->
-            document.doRecursively loop@{ node ->
-                if (node !is Element) return@loop
-
-                // Change the relationship between buttons
-                node.getAttributeNode("yt:layout_constraintRight_toLeftOf")
-                    ?.let { attribute ->
-                        if (attribute.textContent == "@id/fullscreen_button") {
-                            attribute.textContent = "@+id/revanced_overlay_buttons_scroll_view"
+        bottomControlsLayoutFileNames.forEach { xmlFile ->
+            val targetXml = get("res").resolve("layout").resolve(xmlFile)
+            if (targetXml.exists()) {
+                // modified by lavinhoque33, 2026-10-04
+                // YouTube 21.39 migrated these layouts to androidx.constraintlayout.widget.ConstraintLayout,
+                // so merge into the target's root element whatever its tag is.
+                document(
+                    inputStreamFromBundledResourceOrThrow(
+                        "youtube/overlaybuttons/shared/host",
+                        overlayButtonsHostLayoutFileName,
+                    )
+                ).use { hostDocument ->
+                    document("res/layout/$xmlFile").use { targetDocument ->
+                        val hostNodes = hostDocument.documentElement.childNodes
+                        for (index in 0 until hostNodes.length) {
+                            val node = hostNodes.item(index).cloneNode(true)
+                            targetDocument.adoptNode(node)
+                            targetDocument.documentElement.appendChild(node)
                         }
                     }
+                }
             }
-
-            // Keep the native fullscreen control last in the bottom-controls container.
-            val fullscreenButton = document.childNodes.findElementByAttributeValue(
-                "android:id",
-                "@id/fullscreen_button",
-            ) ?: document.childNodes.findElementByAttributeValue(
-                "android:id",
-                "@+id/fullscreen_button",
-            )
-            fullscreenButton?.let(document.documentElement::appendChild)
         }
 
-        arrayOf(
-            "youtube_controls_bottom_ui_container.xml",
+        // Fullscreen layouts are shared by both player styles. Give the old container its
+        // own copies so its button can follow patch options without changing modern controls.
+        val legacyFullscreenLayouts = listOf(
             "youtube_controls_fullscreen_button.xml",
-            "youtube_controls_cf_fullscreen_button.xml"
-        ).forEach { xmlFile ->
+            "youtube_controls_cf_fullscreen_button.xml",
+        ).filter { get("res/layout/$it").exists() }.associateWith { "revanced_legacy_$it" }
+        legacyFullscreenLayouts.forEach { (source, target) ->
+            get("res/layout/$source").copyTo(get("res/layout/$target"), overwrite = true)
+        }
+
+        (bottomControlsLayoutFileNames.toList() + legacyFullscreenLayouts.values).forEach { xmlFile ->
             val targetXml = get("res").resolve("layout").resolve(xmlFile)
             if (targetXml.exists()) {
                 document("res/layout/$xmlFile").use { document ->
                     document.doRecursively loop@{ node ->
                         if (node !is Element) return@loop
 
+                        val isLegacyLayout = xmlFile == "youtube_controls_bottom_ui_container.xml" ||
+                            xmlFile in legacyFullscreenLayouts.values
+                        if (xmlFile == "youtube_controls_bottom_ui_container.xml") {
+                            val layout = node.getAttribute("android:layout")
+                            legacyFullscreenLayouts["${layout.removePrefix("@layout/")}.xml"]?.let {
+                                node.setAttribute("android:layout", "@layout/${it.removeSuffix(".xml")}")
+                            }
+                        }
+
+                        val id = node.getAttribute("android:id")
+                        // Only the modern fullscreen control retains YouTube's native dimensions.
+                        val isNativeFullscreenButton = id == "@id/fullscreen_button" ||
+                            id == "@+id/fullscreen_button" ||
+                            id == "@id/youtube_controls_fullscreen_button_stub" ||
+                            id == "@+id/youtube_controls_fullscreen_button_stub"
+
                         // Change the relationship between buttons
                         node.getAttributeNode("yt:layout_constraintRight_toLeftOf")
                             ?.let { attribute ->
-                                if (attribute.textContent == "@id/fullscreen_button") {
+                                if (attribute.textContent == "@id/fullscreen_button" &&
+                                    !isNativeFullscreenButton) {
                                     attribute.textContent =
                                         "@+id/revanced_overlay_buttons_scroll_view"
                                 }
                             }
 
+                        // YouTube 21.x re-anchors the bottom controls (time bar reference, timestamps,
+                        // fullscreen button) to the top of metapanel_container_holder at runtime.
+                        // Moving the holder onto the bottom margin view, which itself sits on the time
+                        // bar reference, forms a constraint cycle and the whole row floats above the seekbar.
+                        val isMetapanelHolder = id == "@id/metapanel_container_holder" ||
+                            id == "@+id/metapanel_container_holder"
                         node.getAttributeNode("yt:layout_constraintBottom_toTopOf")
                             ?.let { attribute ->
-                                if (attribute.textContent == "@id/quick_actions_container") {
+                                if (attribute.textContent == "@id/quick_actions_container" &&
+                                    (!isNativeFullscreenButton || isLegacyLayout) &&
+                                    !isMetapanelHolder) {
                                     attribute.textContent =
                                         "@+id/revanced_overlay_buttons_bottom_margin"
                                 }
                             }
 
-                        val (id, height, width) = Triple(
-                            node.getAttribute("android:id"),
+                        val (height, width) = Pair(
                             node.getAttribute("android:layout_height"),
                             node.getAttribute("android:layout_width")
                         )
@@ -486,8 +518,19 @@ val overlayButtonsPatch = resourcePatch(
                             width != "0.0dip",
                         )
 
-                        val isButton =
-                            id.endsWith("_button") && id != "@id/multiview_button" || id == "@id/youtube_controls_fullscreen_button_stub"
+                        val isButton = if (isNativeFullscreenButton) {
+                            isLegacyLayout
+                        } else {
+                            id.endsWith("_button") && id != "@id/multiview_button"
+                        }
+                        val isExploderLayout =
+                            xmlFile == "youtube_video_exploder_controls_bottom_ui_container.xml"
+
+                        // Background circles belong only to the modern player layout.
+                        if (!isExploderLayout && node.getAttribute("android:background") ==
+                            "@drawable/revanced_overlay_button_background") {
+                            node.setAttribute("android:background", "@null")
+                        }
 
                         // Adjust TimeBar and Chapter bottom padding
                         val timBarItem = mutableMapOf(
@@ -498,6 +541,12 @@ val overlayButtonsPatch = resourcePatch(
                         val layoutHeight = if (useWiderButtonsSpace) "56.0dip" else "48.0dip"
                         val layoutWidth = if (useWiderButtonsSpace) "56.0dip" else "36.0dip"
 
+                        // The old layout uses the configured spacer and button height. Sharing
+                        // the scroll container also preserves portrait/landscape button limits.
+                        if (!isExploderLayout && id == "@+id/revanced_overlay_buttons_scroll_view") {
+                            node.setAttribute("android:layout_height", layoutHeight)
+                        }
+
                         if (isButton) {
                             node.setAttribute("android:paddingBottom", "12.0dip")
                             node.setAttribute("android:paddingTop", "12.0dip")
@@ -505,9 +554,32 @@ val overlayButtonsPatch = resourcePatch(
                                 node.setAttribute("android:layout_height", layoutHeight)
                                 node.setAttribute("android:layout_width", layoutWidth)
                             }
-                        } else if (timBarItem.containsKey(id)) {
+                        } else if (!isExploderLayout && timBarItem.containsKey(id)) {
                             if (!useWiderButtonsSpace) {
                                 node.setAttribute("android:paddingBottom", timBarItem.getValue(id))
+                            }
+                        }
+
+                        if (isExploderLayout && (id == "@+id/revanced_overlay_buttons_scroll_view" ||
+                                    id == "@id/timestamps_container" ||
+                                    id == "@id/time_bar_chapter_title_container")) {
+                            node.removeAttribute("yt:layout_constraintBottom_toTopOf")
+                            node.setAttribute("yt:layout_constraintTop_toTopOf", "@id/fullscreen_button")
+                            node.setAttribute("yt:layout_constraintBottom_toBottomOf", "@id/fullscreen_button")
+                            node.setAttribute("android:layout_height", "0.0dip")
+                            node.setAttribute("android:paddingTop", "0.0dip")
+                            node.setAttribute("android:paddingBottom", "0.0dip")
+                            node.setAttribute("android:tag", "morphe_modern_overlay")
+                        }
+
+                        if (isExploderLayout) {
+                            when (id) {
+                                "@id/time_bar_entry_point_tap_container" ->
+                                    node.setAttribute("android:paddingTop", "0.0dip")
+                                "@id/time_bar_chapter_title", "@id/time_bar_timeline_title" -> {
+                                    node.setAttribute("android:layout_marginBottom", "0.0dip")
+                                    node.setAttribute("android:layout_gravity", "center_vertical")
+                                }
                             }
                         }
 
@@ -524,6 +596,18 @@ val overlayButtonsPatch = resourcePatch(
                                 "@id/quick_actions_container"
                             )
                         }
+                    }
+
+                    if (xmlFile in bottomControlsLayoutFileNames) {
+                        // Keep the native fullscreen control last in bottom-controls containers.
+                        val fullscreenButton = document.childNodes.findElementByAttributeValue(
+                            "android:id",
+                            "@id/fullscreen_button",
+                        ) ?: document.childNodes.findElementByAttributeValue(
+                            "android:id",
+                            "@+id/fullscreen_button",
+                        )
+                        fullscreenButton?.let(document.documentElement::appendChild)
                     }
                 }
             }

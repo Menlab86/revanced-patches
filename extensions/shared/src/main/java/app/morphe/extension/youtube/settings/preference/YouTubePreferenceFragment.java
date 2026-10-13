@@ -1,3 +1,9 @@
+/*
+ * Original author(s):
+ * - anddea (https://github.com/anddea)
+ * - COOLak (https://github.com/COOLak)
+ */
+
 package app.morphe.extension.youtube.settings.preference;
 
 import static app.morphe.extension.shared.patches.PatchStatus.PatchVersion;
@@ -27,6 +33,7 @@ import app.morphe.extension.youtube.patches.general.ChangeFormFactorPatch;
 import app.morphe.extension.youtube.patches.utils.PatchStatus;
 import app.morphe.extension.youtube.patches.utils.ReturnYouTubeDislikePatch;
 import app.morphe.extension.youtube.patches.voiceovertranslation.VotApiClient;
+import app.morphe.extension.youtube.patches.voiceovertranslation.TranslationPlaybackController;
 import app.morphe.extension.youtube.returnyoutubedislike.ReturnYouTubeDislike;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.settings.YouTubeActivityHook;
@@ -120,6 +127,11 @@ public class YouTubePreferenceFragment extends ToolbarPreferenceFragment {
         }
 
         super.syncSettingWithPreference(pref, setting, applySettingToPreference);
+    }
+
+    @Override
+    protected void onSettingChanged(Setting<?> setting) {
+        TranslationPlaybackController.onSettingChanged(setting.key);
     }
 
     /**
@@ -368,7 +380,9 @@ public class YouTubePreferenceFragment extends ToolbarPreferenceFragment {
     }
 
     private void setWhitelistPreference() {
-        final boolean enabled = PatchStatus.VideoPlayback() || PatchStatus.SponsorBlock();
+        final boolean enabled = PatchStatus.HideAds()
+                || PatchStatus.VideoPlayback()
+                || PatchStatus.SponsorBlock();
         final String[] whitelistKey = {Settings.OVERLAY_BUTTON_WHITELIST.key, "revanced_whitelist_settings"};
 
         for (String key : whitelistKey) {

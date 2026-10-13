@@ -41,6 +41,16 @@ public final class PlayerRoutes {
                     "&alt=proto"
     ).compile();
 
+    /**
+     * Playback never needs the video details, so they are only asked for by downloads,
+     * which name the saved file after them.
+     */
+    private static final Route.CompiledRoute GET_PLAYER_STREAMING_DATA_WITH_DETAILS = new Route(
+            Route.Method.POST,
+            "player?alt=proto"
+    ).compile();
+
+
     public static final Route.CompiledRoute GET_REEL_STREAMING_DATA = new Route(
             Route.Method.POST,
             "reel/reel_item_watch" +
@@ -168,14 +178,25 @@ public final class PlayerRoutes {
     }
 
     static HttpURLConnection getPlayerResponseConnectionFromRoute(ClientType clientType) throws IOException {
-        Route.CompiledRoute route = clientType.usePlayerEndpoint
-                ? GET_PLAYER_STREAMING_DATA
-                : GET_REEL_STREAMING_DATA;
+        return getPlayerResponseConnectionFromRoute(clientType, false);
+    }
+
+    static HttpURLConnection getPlayerResponseConnectionFromRoute(ClientType clientType,
+                                                                  boolean includeVideoDetails) throws IOException {
+        Route.CompiledRoute route;
+        if (!clientType.usePlayerEndpoint) {
+            route = GET_REEL_STREAMING_DATA;
+        } else {
+            route = includeVideoDetails
+                    ? GET_PLAYER_STREAMING_DATA_WITH_DETAILS
+                    : GET_PLAYER_STREAMING_DATA;
+        }
         var connection = Requester.getConnectionFromCompiledRoute(YT_API_URL, route);
 
         connection.setRequestProperty("Content-Type", "application/json");
         connection.setRequestProperty("User-Agent", clientType.userAgent);
-        connection.setRequestProperty("X-YouTube-Client-Name", clientType.clientName);
+        // Not a typo. "Client-Name" uses the client type id (ported from Morphe).
+        connection.setRequestProperty("X-YouTube-Client-Name", String.valueOf(clientType.id));
         connection.setRequestProperty("X-YouTube-Client-Version", clientType.clientVersion);
 
         connection.setUseCaches(false);

@@ -421,6 +421,9 @@
         <!-- SETTINGS: OPEN_CHANNEL_OF_LIVE_AVATAR
         <SwitchPreference android:title="@string/morphe_open_channel_of_live_avatar_title" android:key="morphe_open_channel_of_live_avatar" android:summary="@string/morphe_open_channel_of_live_avatar_summary" />SETTINGS: OPEN_CHANNEL_OF_LIVE_AVATAR -->
 
+        <!-- SETTINGS: RESTORE_ORIGINAL_TITLES
+        <SwitchPreference android:title="@string/morphe_restore_original_titles_title" android:key="morphe_restore_original_titles" android:summary="@string/morphe_restore_original_titles_summary" />SETTINGS: RESTORE_ORIGINAL_TITLES -->
+
     <!-- PREFERENCE_SCREEN: FEED
     </PreferenceScreen>PREFERENCE_SCREEN: FEED -->
 
@@ -452,6 +455,9 @@
             <!-- SETTINGS: HIDE_PLAYER_BUTTONS
             <SwitchPreference android:title="@string/revanced_hide_player_control_buttons_background_title" android:key="revanced_hide_player_control_buttons_background" android:summaryOn="@string/revanced_hide_player_control_buttons_background_summary_on" android:summaryOff="@string/revanced_hide_player_control_buttons_background_summary_off" />
             <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/morphe_player_control_buttons_background_opacity_title" android:key="morphe_player_control_buttons_background_opacity" android:summary="@string/morphe_player_control_buttons_background_opacity_summary" android:inputType="number" />SETTINGS: HIDE_PLAYER_BUTTONS -->
+
+            <!-- SETTINGS: RESTORE_OLD_PLAYER_BUTTONS
+            <SwitchPreference android:title="@string/morphe_restore_old_player_buttons_title" android:key="morphe_restore_old_player_buttons" android:summary="@string/morphe_restore_old_player_buttons_summary" />SETTINGS: RESTORE_OLD_PLAYER_BUTTONS -->
 
             <!-- SETTINGS: OVERLAY_BUTTONS
             <PreferenceCategory android:title="@string/revanced_overlay_button" android:layout="@layout/revanced_settings_preferences_category" />
@@ -695,6 +701,9 @@
 
             <!-- SETTINGS: MINIPLAYER_TYPE_MODERN
             <SwitchPreference android:title="@string/revanced_miniplayer_hide_subtext_title" android:key="revanced_miniplayer_hide_subtext" android:summaryOn="@string/revanced_miniplayer_hide_subtext_summary_on" android:summaryOff="@string/revanced_miniplayer_hide_subtext_summary_off" />SETTINGS: MINIPLAYER_TYPE_MODERN -->
+
+            <!-- SETTINGS: MINIPLAYER_HIDE_TITLE
+            <SwitchPreference android:title="@string/revanced_miniplayer_hide_title_title" android:key="revanced_miniplayer_hide_title" />SETTINGS: MINIPLAYER_HIDE_TITLE -->
 
             <!-- SETTINGS: MINIPLAYER_WIDTH_DIP
             <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/revanced_miniplayer_width_dip_title" android:key="revanced_miniplayer_width_dip" android:summary="@string/revanced_miniplayer_width_dip_summary" android:inputType="number" />SETTINGS: MINIPLAYER_WIDTH_DIP -->
@@ -1040,6 +1049,10 @@
 
         <!-- SETTINGS: REMEMBER_LIVESTREAM_POSITION
         <SwitchPreference android:title="@string/morphe_remember_livestream_position_title" android:key="morphe_remember_livestream_position" android:summary="@string/morphe_remember_livestream_position_summary" />SETTINGS: REMEMBER_LIVESTREAM_POSITION -->
+
+        <!-- SETTINGS: PLAYBACK_BUFFER
+        <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:title="@string/morphe_playback_buffer_size_title" android:key="morphe_playback_buffer_size" android:entries="@array/morphe_playback_buffer_size_entries" android:entryValues="@array/morphe_playback_buffer_size_entry_values" android:defaultValue="DEFAULT" />SETTINGS: PLAYBACK_BUFFER -->
+
     <!-- PREFERENCE_SCREEN: VIDEO
     </PreferenceScreen>PREFERENCE_SCREEN: VIDEO -->
 
@@ -1084,8 +1097,9 @@
         <SwitchPreference android:title="@string/revanced_settings_search_gemini_title" android:key="revanced_settings_search_gemini" android:summaryOn="@string/revanced_settings_search_gemini_summary_on" android:summaryOff="@string/revanced_settings_search_gemini_summary_off" />
         <app.morphe.extension.shared.settings.preference.ResettableEditTextPreference android:hint="AIzaSy..." android:title="@string/revanced_overlay_button_gemini_summarize_api_key_title" android:key="revanced_overlay_button_gemini_summarize_api_key" android:summary="@string/revanced_overlay_button_gemini_summarize_api_key_summary" android:inputType="textMultiLine" />
         <app.morphe.extension.shared.settings.preference.SliderPreference android:title="@string/revanced_gemini_transcribe_subtitles_font_size_title" android:key="revanced_gemini_transcribe_subtitles_font_size" android:summary="@string/revanced_gemini_transcribe_subtitles_font_size_summary" android:inputType="number" />
+        <SwitchPreference android:title="@string/revanced_gemini_highlight_words_title" android:key="revanced_gemini_highlight_words" android:summary="@string/revanced_gemini_highlight_words_summary" />
         <SwitchPreference android:title="@string/revanced_yandex_transcribe_subtitles_title" android:key="revanced_yandex_transcribe_subtitles" android:summary="@string/revanced_yandex_transcribe_subtitles_summary" />
-        <app.morphe.extension.shared.settings.preference.ResettableEditTextPreference android:hint="en" android:title="@string/revanced_yandex_transcribe_subtitles_language_title" android:key="revanced_yandex_transcribe_subtitles_language" android:summary="@string/revanced_yandex_transcribe_subtitles_language_summary" android:inputType="text" />
+        <app.morphe.extension.shared.settings.preference.CustomDialogListPreference android:entries="@array/revanced_yandex_transcribe_subtitles_language_entries" android:entryValues="@array/revanced_yandex_transcribe_subtitles_language_entry_values" android:title="@string/revanced_yandex_transcribe_subtitles_language_title" android:key="revanced_yandex_transcribe_subtitles_language" android:summary="@string/revanced_yandex_transcribe_subtitles_language_summary" />
         <app.morphe.extension.youtube.settings.preference.AboutGeminiPreference android:title="@string/revanced_overlay_button_gemini_about_title" android:key="revanced_overlay_button_gemini_about" android:selectable="true" android:summary="@string/revanced_overlay_button_gemini_about_summary" />
     </PreferenceScreen>PREFERENCE_SCREEN: GEMINI -->
 

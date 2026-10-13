@@ -17,6 +17,7 @@ import android.os.Vibrator;
 import android.support.v7.widget.RecyclerView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewConfiguration;
 import android.view.ViewStub;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -55,6 +56,7 @@ import app.morphe.extension.youtube.patches.utils.InitializationPatch;
 import app.morphe.extension.youtube.patches.utils.PatchStatus;
 import app.morphe.extension.youtube.patches.video.VideoQualityPatch.VideoQualityInterface;
 import app.morphe.extension.youtube.settings.Settings;
+import app.morphe.extension.youtube.settings.YouTubeActivityHook;
 import app.morphe.extension.youtube.shared.EngagementPanel;
 import app.morphe.extension.youtube.shared.PlayerType;
 import app.morphe.extension.youtube.shared.RootView;
@@ -63,6 +65,8 @@ import app.morphe.extension.youtube.utils.VideoUtils;
 
 @SuppressWarnings({"unused", "deprecation"})
 public class PlayerPatch {
+    private static final int FULLSCREEN_HIDDEN_Y_OFFSET = 100000;
+
     private static final IntegerSetting quickActionsMarginTopSetting = Settings.QUICK_ACTIONS_TOP_MARGIN;
 
     private static final int CONTROL_BUTTONS_BACKGROUND_OPACITY =
@@ -111,7 +115,14 @@ public class PlayerPatch {
     private static final int DIVIDER_ATTRIBUTES_COLOR_SYSTEM_DEFAULT = -16777216;
 
     public static boolean bypassAmbientModeRestrictions(boolean original) {
-        return (!Settings.BYPASS_AMBIENT_MODE_RESTRICTIONS.get() && original) || Settings.DISABLE_AMBIENT_MODE.get();
+        return !Settings.BYPASS_AMBIENT_MODE_RESTRICTIONS.get() && original;
+    }
+
+    /**
+     * Disable Ambient mode.
+     */
+    public static boolean disableAmbientMode(boolean original) {
+        return !Settings.DISABLE_AMBIENT_MODE.get() && original;
     }
 
     public static boolean disableAmbientModeInFullscreen() {
@@ -439,14 +450,29 @@ public class PlayerPatch {
     public static ImageView hideFullscreenButton(ImageView imageView) {
         final boolean hideView = Settings.HIDE_PLAYER_FULLSCREEN_BUTTON.get();
 
-        Utils.hideViewUnderCondition(hideView, imageView);
-        if (!hideView && imageView != null) {
-            Drawable background = imageView.getBackground();
-            if (background != null) {
-                imageView.setBackground(applyControlButtonsBackgroundOpacity(background));
+        if (!hideView) {
+            if (imageView != null) {
+                Drawable background = imageView.getBackground();
+                if (background != null) {
+                    imageView.setBackground(applyControlButtonsBackgroundOpacity(background));
+                }
             }
+            return imageView;
         }
-        return hideView ? null : imageView;
+
+        if (imageView == null) {
+            return null;
+        }
+
+        if (!YouTubeActivityHook.useBoldIcons(true)) {
+            imageView.setVisibility(View.GONE);
+            return null;
+        }
+
+        // Cannot remove the button because the bold overlay player buttons rely on draw updates
+        // to control fade in/out. Move it offscreen instead.
+        imageView.setY(imageView.getY() - FULLSCREEN_HIDDEN_Y_OFFSET);
+        return imageView;
     }
 
     public static boolean hidePreviousNextButton(boolean previousOrNextButtonVisible) {
@@ -496,6 +522,7 @@ public class PlayerPatch {
             // Each button is an ImageView with a background set to another drawable.
             if (Settings.HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND.get()) {
                 forEachImageViewRecursive(rootView, imageView -> imageView.setBackground(null));
+                stylePillBackgrounds(rootView);
             } else if (CONTROL_BUTTONS_BACKGROUND_OPACITY_CHANGED) {
                 forEachImageViewRecursive(rootView, imageView -> {
                     Drawable background = imageView.getBackground();
@@ -562,6 +589,12 @@ public class PlayerPatch {
 
             Drawable background = pill.getBackground();
             if (background == null) return;
+
+            if (Settings.HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND.get()) {
+                pill.setBackground(null);
+                backgroundSnapshot = null;
+                return;
+            }
 
             // A null state cannot be tracked, so fall through and rely on mutate() being idempotent.
             Drawable.ConstantState state = background.getConstantState();
@@ -1328,6 +1361,27 @@ public class PlayerPatch {
         );
     }
 
+    private static final int timestampClickListenerTag =
+            ResourceUtils.getStringIdentifier("revanced_replace_time_stamp_action_title");
+
+    /**
+     * Retains YouTube's remaining-time action before the timestamp menu replaces it.
+     * Hooked at the native listener assignment, avoiding reflection into Android views.
+     */
+    public static void setTimestampClickListener(View view, View.OnClickListener original) {
+        if (original == null
+                || !Settings.APPEND_TIME_STAMP_INFORMATION.get()
+                || !Settings.REPLACE_TIME_STAMP_ACTION.get()) {
+            view.setTag(timestampClickListenerTag, null);
+            view.setOnClickListener(original);
+            return;
+        }
+
+        TimestampClickListener listener = new TimestampClickListener(view, original);
+        view.setTag(timestampClickListenerTag, listener);
+        view.setOnClickListener(listener);
+    }
+
     public static void setContainerClickListener(View view) {
         if (!Settings.APPEND_TIME_STAMP_INFORMATION.get())
             return;
@@ -1336,37 +1390,89 @@ public class PlayerPatch {
             return;
 
         final BooleanSetting appendTypeSetting = Settings.APPEND_TIME_STAMP_INFORMATION_TYPE;
-        final boolean previousBoolean = appendTypeSetting.get();
-
         containerView.setOnLongClickListener(timeStampContainerView -> {
-                    appendTypeSetting.save(!previousBoolean);
+                    appendTypeSetting.save(!appendTypeSetting.get());
                     return true;
                 }
         );
 
         if (Settings.REPLACE_TIME_STAMP_ACTION.get()) {
-            View.OnClickListener listener = v -> {
-                Context context = v.getContext();
-                if (Settings.APPEND_TIME_STAMP_INFORMATION_TYPE.get()) {
-                    if (Settings.APPEND_TIME_STAMP_INFORMATION_VIDEO_QUALITY_MENU_TYPE.get()) {
-                        VideoUtils.showCustomVideoQualityFlyoutMenu(context);
-                    } else {
-                        VideoUtils.showYouTubeLegacyVideoQualityFlyoutMenu();
-                    }
-                } else {
-                    switch (Settings.APPEND_TIME_STAMP_INFORMATION_PLAYBACK_SPEED_MENU_TYPE.get()) {
-                        case YOUTUBE_LEGACY ->
-                                VideoUtils.showYouTubeLegacyPlaybackSpeedFlyoutMenu();
-                        case CUSTOM_NO_THEME ->
-                                VideoUtils.showCustomNoThemePlaybackSpeedDialog(context);
-                        case CUSTOM_LEGACY ->
-                                VideoUtils.showCustomLegacyPlaybackSpeedDialog(context);
-                        case CUSTOM_MODERN ->
-                                VideoUtils.showCustomModernPlaybackSpeedDialog(context);
-                    }
-                }
-            };
+            // Some player layouts nest timestamps_inner_container inside the native
+            // timestamps_container. Bind the tapped parent to the ancestor's action.
+            View nativeContainer = containerView;
+            while (!(nativeContainer.getTag(timestampClickListenerTag) instanceof TimestampClickListener listener)) {
+                if (!(nativeContainer.getParent() instanceof View parent)) return;
+                nativeContainer = parent;
+            }
+
+            listener.showMenu = true;
             containerView.setOnClickListener(listener);
+        }
+    }
+
+    /**
+     * Delays the menu until a single tap is confirmed. A second tap cancels the menu
+     * and invokes YouTube's original action to toggle elapsed and remaining time.
+     * The listener survives timestamp refreshes so they cannot reset a pending tap.
+     */
+    private static final class TimestampClickListener implements View.OnClickListener {
+        private final View.OnClickListener original;
+        private final WeakReference<View> nativeView;
+        private Runnable pendingClick;
+        private boolean showMenu;
+
+        private TimestampClickListener(View view, View.OnClickListener original) {
+            this.original = original;
+            nativeView = new WeakReference<>(view);
+        }
+
+        private void invokeOriginal() {
+            View view = nativeView.get();
+            if (view != null) original.onClick(view);
+        }
+
+        @Override
+        public void onClick(View view) {
+            if (!showMenu) {
+                invokeOriginal();
+                return;
+            }
+
+            if (pendingClick != null) {
+                view.removeCallbacks(pendingClick);
+                pendingClick = null;
+                invokeOriginal();
+                return;
+            }
+
+            pendingClick = () -> {
+                pendingClick = null;
+                showTimestampMenu(view);
+            };
+
+            view.postDelayed(pendingClick, ViewConfiguration.getDoubleTapTimeout());
+        }
+    }
+
+    private static void showTimestampMenu(View v) {
+        Context context = v.getContext();
+        if (Settings.APPEND_TIME_STAMP_INFORMATION_TYPE.get()) {
+            if (Settings.APPEND_TIME_STAMP_INFORMATION_VIDEO_QUALITY_MENU_TYPE.get()) {
+                VideoUtils.showCustomVideoQualityFlyoutMenu(context);
+            } else {
+                VideoUtils.showYouTubeLegacyVideoQualityFlyoutMenu();
+            }
+        } else {
+            switch (Settings.APPEND_TIME_STAMP_INFORMATION_PLAYBACK_SPEED_MENU_TYPE.get()) {
+                case YOUTUBE_LEGACY ->
+                        VideoUtils.showYouTubeLegacyPlaybackSpeedFlyoutMenu();
+                case CUSTOM_NO_THEME ->
+                        VideoUtils.showCustomNoThemePlaybackSpeedDialog(context);
+                case CUSTOM_LEGACY ->
+                        VideoUtils.showCustomLegacyPlaybackSpeedDialog(context);
+                case CUSTOM_MODERN ->
+                        VideoUtils.showCustomModernPlaybackSpeedDialog(context);
+            }
         }
     }
 
@@ -1386,6 +1492,15 @@ public class PlayerPatch {
      */
     public static boolean useFullscreenLargeSeekbar(boolean original) {
         return Settings.FULLSCREEN_LARGE_SEEKBAR.get();
+    }
+
+    /**
+     * Injection point for the large-seekbar state of YouTube 21.39+, where the feature flag is gone
+     * and {@code original} is true only in the fullscreen player.
+     * modified by lavinhoque33, 2026-10-07
+     */
+    public static boolean useFullscreenLargeSeekbarState(boolean original) {
+        return original && Settings.FULLSCREEN_LARGE_SEEKBAR.get();
     }
 
     public static boolean disableSeekbarChapters() {

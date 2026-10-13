@@ -20,6 +20,7 @@ Tap the continue button and allow optimization changes"</string>
     <string name="gms_core_settings_summary">To receive notifications in RVX, enable Cloud Messaging</string>
     <string name="gms_core_settings_title">Open GmsCore settings</string>
     <string name="gms_core_toast_not_installed_message">GmsCore is not installed. Install it</string>
+    <string name="morphe_ads_channel_whitelist_title">Channel ad whitelist</string>
     <string name="morphe_aislist_submit_already_blocklisted">This channel is already on the AiSList blocklist</string>
     <string name="morphe_aislist_submit_already_warnlisted">This channel is already on the AiSList warnlist</string>
     <string name="morphe_aislist_submit_category_title">Report AI channels</string>
@@ -206,6 +207,8 @@ To use this feature, turn off \'Spoof video streams\'"</string>
     <string name="morphe_replace_music_with_youtube_summary_off">Shared links use music.youtube.com</string>
     <string name="morphe_replace_music_with_youtube_summary_on">Shared links use youtube.com</string>
     <string name="morphe_replace_music_with_youtube_title">Change share links to youtube.com</string>
+    <string name="morphe_restore_old_player_buttons_summary">Uses the older video player layout for custom overlay buttons</string>
+    <string name="morphe_restore_old_player_buttons_title">Restore old player button style</string>
     <string name="morphe_sanitize_sharing_links_summary_off">Tracking query parameter is not removed from shared links</string>
     <string name="morphe_sanitize_sharing_links_summary_on">Tracking query parameter is removed from shared links</string>
     <string name="morphe_sanitize_sharing_links_title">Sanitize sharing links</string>
@@ -236,6 +239,7 @@ To use this feature, turn off \'Spoof video streams\'"</string>
     <string name="morphe_splash_screen_animation_style_entry_2">Color</string>
     <string name="morphe_splash_screen_animation_style_entry_3">Monochrome</string>
     <string name="morphe_splash_screen_animation_style_title">Splash screen style</string>
+    <string name="morphe_spoof_video_streams_about_end_early">• Playback may end 1 second early</string>
     <string name="morphe_spoof_video_streams_about_js">• If deobfuscation fails, playback may fail</string>
     <string name="morphe_spoof_video_streams_about_no_audio_tracks">• Audio track menu is missing</string>
     <string name="morphe_spoof_video_streams_about_no_av1">• No AV1 video codec</string>
@@ -428,6 +432,7 @@ Tap here to learn more about DeArrow"</string>
     <string name="revanced_append_time_stamp_information_summary_on">"Information is appended to the timestamp
 
 Tap to configure the video quality or playback speed
+Double tap to switch between elapsed and remaining time
 Tap and hold to toggle the appended information type"</string>
     <string name="revanced_append_time_stamp_information_title">Append timestamp information</string>
     <string name="revanced_append_time_stamp_information_type_summary_off">Append playback speed</string>
@@ -878,6 +883,8 @@ Limitations:
     <string name="revanced_gemini_error_transcription_parse">Failed to parse transcription data</string>
     <string name="revanced_gemini_error_translation_failed">Gemini translation failed</string>
     <string name="revanced_gemini_error_translation_parse_failed">Gemini translation parsing failed</string>
+    <string name="revanced_gemini_highlight_words_summary">Highlight each spoken word in video subtitles</string>
+    <string name="revanced_gemini_highlight_words_title">Highlight spoken words</string>
     <string name="revanced_gemini_loading_default">Loading...</string>
     <string name="revanced_gemini_loading_summarize">Summarizing the video...</string>
     <string name="revanced_gemini_loading_transcribe">Transcribing the video...</string>
@@ -1786,6 +1793,7 @@ Swipe to expand or close"</string>
     <string name="revanced_miniplayer_hide_subtext_summary_off">Subtexts are shown</string>
     <string name="revanced_miniplayer_hide_subtext_summary_on">Subtexts are hidden</string>
     <string name="revanced_miniplayer_hide_subtext_title">Hide subtexts</string>
+    <string name="revanced_miniplayer_hide_title_title">Hide title and channel</string>
     <string name="revanced_miniplayer_horizontal_drag_summary_off">Horizontal drag gesture disabled</string>
     <string name="revanced_miniplayer_horizontal_drag_summary_on">"Horizontal drag gesture enabled
 
@@ -2415,6 +2423,7 @@ This may not work if:
     <string name="revanced_settings_import_success">Settings were successfully imported</string>
     <string name="revanced_settings_import_summary">Import settings from a saved file</string>
     <string name="revanced_settings_import_title">Import settings</string>
+    <string name="revanced_settings_navigate_up">Navigate up</string>
     <string name="revanced_settings_reset">Reset</string>
     <string name="revanced_settings_reset_color">Reset color</string>
     <string name="revanced_settings_search_clear_history">Clear search history</string>
@@ -2433,6 +2442,7 @@ This may not work if:
     <string name="revanced_settings_search_no_results_summary">Try another keyword</string>
     <string name="revanced_settings_search_no_results_title">No results found for \'%s\'</string>
     <string name="revanced_settings_search_recent_searches">Recent searches</string>
+    <string name="revanced_settings_search_remove">Remove from search history</string>
     <string name="revanced_settings_search_remove_message">Remove from search history?</string>
     <string name="revanced_settings_search_tips_summary">"• Tap a path to navigate to it
 • Long-press a setting to navigate to it
@@ -2799,7 +2809,7 @@ Authorization is required to request translation with live voices for videos tha
     <string name="revanced_vot_original_audio_volume_summary">Volume of the original video track when translation is playing (0-100). Default: 20</string>
     <string name="revanced_vot_original_audio_volume_title">Original audio volume</string>
     <string name="revanced_vot_pause_video_while_preparing_translation_summary_off">Video keeps playing while translation is prepared</string>
-    <string name="revanced_vot_pause_video_while_preparing_translation_summary_on">New videos start paused and resume when translated audio is ready</string>
+    <string name="revanced_vot_pause_video_while_preparing_translation_summary_on">Video pauses when translation is requested and resumes when translated audio is ready</string>
     <string name="revanced_vot_pause_video_while_preparing_translation_title">Pause video while preparing translation</string>
     <string name="revanced_vot_percent_value" translatable="false">%d%%</string>
     <string name="revanced_vot_playback_error">Failed to play translation audio</string>
@@ -2890,10 +2900,20 @@ Authorization is required to request translation with live voices for videos tha
     <string name="revanced_yandex_status_subs_found">Subtitles found, fetching...</string>
     <string name="revanced_yandex_status_transcription_delayed">The transcription is slightly delayed</string>
     <string name="revanced_yandex_status_youtube_specific">Handling YouTube audio request...</string>
-    <string name="revanced_yandex_transcribe_subtitles_language_summary">"Yandex can transcribe videos from any language, but the output is available only in English (en), Russian (ru) and Kazakh (kk). If you enter any other language code or use 'app' (which stands for the app's default language), Gemini will be asked to translate (API key is required)"</string>
+    <string name="revanced_yandex_transcribe_subtitles_language_summary">"Target language for Yandex subtitles: Russian (ru), English (en), Kazakh (kk) or the app language ('app'). Other app languages are reached through Gemini translation (API key is required)"</string>
     <string name="revanced_yandex_transcribe_subtitles_language_title">Yandex language</string>
     <string name="revanced_yandex_transcribe_subtitles_summary">Use Yandex transcription instead of Gemini. Yandex is faster and more reliable. No API key is required</string>
     <string name="revanced_yandex_transcribe_subtitles_title">Yandex transcription</string>
+    <string name="morphe_restore_original_titles_title">Restore original titles</string>
+    <string name="morphe_restore_original_titles_summary">Shows the original video titles and descriptions instead of the auto-translated ones</string>
+    <string name="morphe_restore_original_titles_loading">Loading title…</string>
+    <!-- video.buffer.playbackBufferPatch -->
+    <string name="morphe_playback_buffer_size_title">Playback buffer size</string>
+    <string name="morphe_playback_buffer_size_entry_default">Default</string>
+    <string name="morphe_playback_buffer_size_entry_low">Low</string>
+    <string name="morphe_playback_buffer_size_entry_medium">Medium</string>
+    <string name="morphe_playback_buffer_size_entry_maximum">Maximum</string>
+
     <string name="revanced_overlay_button_always_visible_timestamp_summary">Tap to toggle always visible timestamp.</string>
     <string name="revanced_overlay_button_always_visible_timestamp_title">Show always visible timestamp button</string>
     <string name="revanced_always_visible_timestamp_format_default_title">Default Timestamp Format</string>

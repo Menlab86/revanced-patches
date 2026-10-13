@@ -99,6 +99,7 @@ import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.addStaticFieldToExtension
 import app.morphe.util.cloneMutable
 import app.morphe.util.findFieldFromToString
+import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.findMethodFromToString
 import app.morphe.util.findMethodOrThrow
 import app.morphe.util.findMutableClassOrThrow
@@ -529,10 +530,20 @@ val videoInformationPatch = bytecodePatch(
                 }
             }
 
-            VideoLengthFingerprint.match(CreateVideoPlayerSeekbarFingerprint.originalClassDef).let {
+            // modified by lavinhoque33, 2026-10-04
+            // 21.39 changed the method shape; use the 21.39 fingerprint when the old one no longer matches.
+            val videoLengthMatch = runCatching {
+                VideoLengthFingerprint.match(CreateVideoPlayerSeekbarFingerprint.originalClassDef)
+            }.getOrNull()
+            val isVideoLength21_39 = videoLengthMatch == null
+            (videoLengthMatch
+                ?: VideoLengthFingerprint21_39.match(CreateVideoPlayerSeekbarFingerprint.originalClassDef)).let {
                 it.method.apply {
-                    val targetIndex = it.instructionMatches.last().index
-                    val registerIndex = targetIndex - 2
+                    val lastIndex = it.instructionMatches.last().index
+                    // Old: insert before the last invoke, wide result sits 2 before.
+                    // 21.39: insert after the trailing move-result, wide result sits 2 before.
+                    val targetIndex = if (isVideoLength21_39) lastIndex + 1 else lastIndex
+                    val registerIndex = lastIndex - 2
                     val register = getInstruction<OneRegisterInstruction>(registerIndex).registerA
                     addInstruction(
                         targetIndex,
@@ -1031,20 +1042,19 @@ val videoInformationPatch = bytecodePatch(
         Fingerprint(
             classFingerprint = setPlaybackParametersFingerprint,
             name = "<init>",
-            filters = listOf(
-                patcherMethodCall(
-                    opcode = Opcode.INVOKE_DIRECT,
-                    name = "<init>"
-                )
-            )
         ).matchAll().forEach {
-            val firstInstructionMatch = it.instructionMatches.first()
-            val register = firstInstructionMatch.getInstruction<FiveRegisterInstruction>().registerC
-            it.method.addInstruction(
-                firstInstructionMatch.index + 1,
-                "invoke-static { v$register }, $EXTENSION_CLASS_DESCRIPTOR->" +
-                        "initializeExoPlayerImpl($EXTENSION_EXOPLAYERIMPL_INTERFACE)V"
-            )
+            // The first non-range constructor call can initialize a helper object
+            // instead of this ExoPlayer (YouTube 19.28).
+            // Capture p0 only after initialization, including constructors with many registers.
+            it.method.apply {
+                findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
+                    addInstructionsAtControlFlowLabel(
+                        index,
+                        "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS_DESCRIPTOR->" +
+                                "initializeExoPlayerImpl($EXTENSION_EXOPLAYERIMPL_INTERFACE)V"
+                    )
+                }
+            }
         }
 
         setPlaybackParametersFingerprint.classDef.apply {
