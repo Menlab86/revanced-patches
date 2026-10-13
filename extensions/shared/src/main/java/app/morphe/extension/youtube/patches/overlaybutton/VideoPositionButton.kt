@@ -125,12 +125,19 @@ object VideoPositionButton {
                 })
             }
 
+            val dialog = Dialog(context)
+
             val centerButton = Button(context).apply {
                 text = str("revanced_fullscreen_video_position_center")
                 setOnClickListener {
                     seekBar.progress = CENTER
                     setPosition(CENTER)
                 }
+            }
+
+            val doneButton = Button(context).apply {
+                text = str("revanced_fullscreen_video_position_done")
+                setOnClickListener { dialog.dismiss() }
             }
 
             val content = LinearLayout(context).apply {
@@ -149,15 +156,20 @@ object VideoPositionButton {
                     ).apply { topMargin = padding / 2 }
                 )
                 addView(
-                    centerButton,
+                    LinearLayout(context).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.END
+                        addView(centerButton)
+                        addView(doneButton)
+                    },
                     LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT
-                    ).apply { gravity = Gravity.END }
+                    )
                 )
             }
 
-            Dialog(context).apply {
+            dialog.apply {
                 requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
                 setContentView(content)
                 setCanceledOnTouchOutside(true)
@@ -167,6 +179,9 @@ object VideoPositionButton {
                     clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
                     // Don't take focus, so fullscreen stays immersive (no system bars popping up).
                     addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+                    // Not focusable also lets outside taps pass through; watch them so a tap
+                    // outside the slider still closes it.
+                    addFlags(WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)
                     setGravity(Gravity.BOTTOM)
                     setLayout(
                         minOf(Utils.dipToPixels(420f), context.resources.displayMetrics.widthPixels),

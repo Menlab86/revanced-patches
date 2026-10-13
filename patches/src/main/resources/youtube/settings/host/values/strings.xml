@@ -2945,4 +2945,5 @@ Tap and hold to reset to center."</string>
     <string name="revanced_fullscreen_video_position_dialog_title">Video position</string>
     <string name="revanced_fullscreen_video_position_center">Center</string>
     <string name="revanced_fullscreen_video_position_reset_toast">Video position reset to center</string>
+    <string name="revanced_fullscreen_video_position_done">Done</string>
 </resources>
