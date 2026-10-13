@@ -1094,7 +1094,7 @@ public class SegmentPlaybackController {
 
             if (Settings.SB_CALCULATE_SPEED_AND_SPONSORBLOCK.get()) {
                 float speed = VideoInformation.getPlaybackSpeed();
-                long youtubeTotalTime = videoLength;
+                long youtubeTotalTime = getVideoLength();
                 long youtubeCurrentTime = VideoInformation.getVideoTime();
 
                 if (youtubeTotalTime > 0) {

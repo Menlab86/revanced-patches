@@ -220,7 +220,7 @@ public class WhitelistedChannelsPreference extends Preference implements Prefere
                     dialogPair.first.show();
                 };
 
-                View entryView = getEntryView(context, entry.getChannelId(), author, whitelistType,
+                View entryView = getEntryView(context, entry.channelId(), author, whitelistType,
                         v -> runnable.run());
                 entryView.setTag(author);
                 contentLayout.addView(entryView);
