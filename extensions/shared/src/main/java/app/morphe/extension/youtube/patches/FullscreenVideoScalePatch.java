@@ -50,21 +50,6 @@ import kotlin.Unit;
 @SuppressWarnings("unused")
 public class FullscreenVideoScalePatch {
 
-    /**
-     * Vertical placement of the letterboxed video in fullscreen (only used with the default fit scale).
-     */
-    public enum VideoPosition {
-        CENTER("revanced_fullscreen_video_position_center"),
-        TOP("revanced_fullscreen_video_position_top"),
-        BOTTOM("revanced_fullscreen_video_position_bottom");
-
-        public final String iconBaseName;
-
-        VideoPosition(String iconBaseName) {
-            this.iconBaseName = iconBaseName;
-        }
-    }
-
     public enum VideoScaleMode {
         DEFAULT("revanced_fullscreen_video_scale_fit"),
         STRETCH("revanced_fullscreen_video_scale_stretch"),
@@ -230,13 +215,10 @@ public class FullscreenVideoScalePatch {
 
         VideoScaleMode mode = Settings.FULLSCREEN_VIDEO_SCALE.get();
         if (mode == VideoScaleMode.DEFAULT) {
-            // Keep the video's size, only move it to the top or bottom of the screen.
-            switch (Settings.FULLSCREEN_VIDEO_POSITION.get()) {
-                case TOP -> view.setTranslationY(-(loc[1] + contentTop));
-                case BOTTOM -> view.setTranslationY(displayH - (loc[1] + contentTop + contentH));
-                default -> {
-                }
-            }
+            // Keep the video's size, only move it vertically:
+            // 0% puts its top edge at the top of the screen, 100% its bottom edge at the bottom.
+            final float fraction = Math.max(0, Math.min(100, Settings.FULLSCREEN_VIDEO_POSITION.get())) / 100f;
+            view.setTranslationY((displayH - contentH) * fraction - (loc[1] + contentTop));
             return;
         }
         if (mode == VideoScaleMode.ZOOM) {
@@ -459,7 +441,7 @@ public class FullscreenVideoScalePatch {
      */
     private static boolean isDefaultTransform() {
         return Settings.FULLSCREEN_VIDEO_SCALE.get() == VideoScaleMode.DEFAULT
-                && Settings.FULLSCREEN_VIDEO_POSITION.get() == VideoPosition.CENTER;
+                && Settings.FULLSCREEN_VIDEO_POSITION.get() == 50;
     }
 
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
