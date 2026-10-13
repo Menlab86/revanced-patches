@@ -55,6 +55,7 @@ import app.morphe.extension.shared.spoof.ClientType;
 import app.morphe.extension.shared.utils.BaseThemeUtils;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
+import app.morphe.extension.youtube.patches.FullscreenVideoScalePatch.VideoPosition;
 import app.morphe.extension.youtube.patches.FullscreenVideoScalePatch.VideoScaleMode;
 import app.morphe.extension.youtube.patches.misc.BackgroundPlaybackPatch.AutoPauseOnLockMode;
 import app.morphe.extension.youtube.patches.PlaybackInFeedsPatch;
@@ -698,6 +699,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting FULLSCREEN_VIDEO_SCALE_BUTTON = new BooleanSetting("morphe_fullscreen_video_scale_button", FALSE, true);
     public static final BooleanSetting FULLSCREEN_VIDEO_SCALE_BUTTON_FULLSCREEN_ONLY = new BooleanSetting("morphe_fullscreen_video_scale_button_fullscreen_only", FALSE, parent(FULLSCREEN_VIDEO_SCALE_BUTTON));
     public static final EnumSetting<VideoScaleMode> FULLSCREEN_VIDEO_SCALE = new EnumSetting<>("morphe_fullscreen_video_scale", VideoScaleMode.DEFAULT);
+    public static final EnumSetting<VideoPosition> FULLSCREEN_VIDEO_POSITION = new EnumSetting<>("revanced_fullscreen_video_position", VideoPosition.CENTER);
 
     public static final BooleanSetting OVERLAY_BUTTON_SPEED_DIALOG = new BooleanSetting("revanced_overlay_button_speed_dialog", FALSE, true);
     public static final BooleanSetting OVERLAY_BUTTON_QUALITY_DIALOG = new BooleanSetting("revanced_overlay_button_quality_dialog", FALSE, true);
@@ -707,6 +709,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting OVERLAY_BUTTON_WHITELIST = new BooleanSetting("revanced_overlay_button_whitelist", FALSE);
     public static final BooleanSetting OVERLAY_BUTTON_ROTATE = new BooleanSetting("revanced_overlay_button_rotate", FALSE);
     public static final BooleanSetting OVERLAY_BUTTON_ROTATE_FULLSCREEN = new BooleanSetting("revanced_overlay_button_rotate_fullscreen", FALSE);
+    public static final BooleanSetting OVERLAY_BUTTON_VIDEO_POSITION = new BooleanSetting("revanced_overlay_button_video_position", FALSE);
     public static final IntegerSetting OVERLAY_BUTTONS_MAX_PORTRAIT = new IntegerSetting("revanced_overlay_buttons_max_portrait", 3,
             new SliderConfig(0, 10, 1, ""));
     public static final IntegerSetting OVERLAY_BUTTONS_MAX_LANDSCAPE = new IntegerSetting("revanced_overlay_buttons_max_landscape", 5,

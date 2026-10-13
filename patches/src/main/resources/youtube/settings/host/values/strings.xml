@@ -2937,4 +2937,10 @@ Tap and hold to rotate to reverse landscape and toggle fullscreen."</string>
     <string name="revanced_whitelist_playback_speed_dialog_hint">Target speed (e.g. 1.5)</string>
     <string name="revanced_whitelist_playback_speed_value">%1$sx</string>
     <string name="revanced_whitelist_playback_speed_reset">Reset</string>
+    <string name="revanced_overlay_button_video_position_title">Show video position button</string>
+    <string name="revanced_overlay_button_video_position_summary">"In fullscreen, tap to move the video to the top, center or bottom of the screen.
+Tap and hold to reset to center."</string>
+    <string name="revanced_fullscreen_video_position_center_toast">Video position: Center</string>
+    <string name="revanced_fullscreen_video_position_top_toast">Video position: Top</string>
+    <string name="revanced_fullscreen_video_position_bottom_toast">Video position: Bottom</string>
 </resources>

@@ -329,6 +329,7 @@ val overlayButtonsPatch = resourcePatch(
             "PlaybackSpeedDialogButton",
             "RotateButton",
             "RotateFullScreenButton",
+            "VideoPositionButton",
             "VideoQualityDialogButton",
             "VoiceOverTranslationButton",
             "WhitelistButton",
@@ -353,6 +354,9 @@ val overlayButtonsPatch = resourcePatch(
                 "revanced_repeat_button.xml",
                 "revanced_rotate_button.xml",
                 "revanced_rotate_fullscreen_button.xml",
+                "revanced_fullscreen_video_position_center.xml",
+                "revanced_fullscreen_video_position_top.xml",
+                "revanced_fullscreen_video_position_bottom.xml",
                 "revanced_vot_button.xml",
             )
         )

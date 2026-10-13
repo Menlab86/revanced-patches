@@ -50,6 +50,21 @@ import kotlin.Unit;
 @SuppressWarnings("unused")
 public class FullscreenVideoScalePatch {
 
+    /**
+     * Vertical placement of the letterboxed video in fullscreen (only used with the default fit scale).
+     */
+    public enum VideoPosition {
+        CENTER("revanced_fullscreen_video_position_center"),
+        TOP("revanced_fullscreen_video_position_top"),
+        BOTTOM("revanced_fullscreen_video_position_bottom");
+
+        public final String iconBaseName;
+
+        VideoPosition(String iconBaseName) {
+            this.iconBaseName = iconBaseName;
+        }
+    }
+
     public enum VideoScaleMode {
         DEFAULT("revanced_fullscreen_video_scale_fit"),
         STRETCH("revanced_fullscreen_video_scale_stretch"),
@@ -145,7 +160,7 @@ public class FullscreenVideoScalePatch {
         try {
             View target = resolvePlayerView();
 
-            if (!shouldScale() || Settings.FULLSCREEN_VIDEO_SCALE.get() == VideoScaleMode.DEFAULT) {
+            if (!shouldScale() || isDefaultTransform()) {
                 detachPreDraw();
                 restoreDefaultTransform(target);
                 return;
@@ -214,6 +229,16 @@ public class FullscreenVideoScalePatch {
         view.getLocationOnScreen(loc);
 
         VideoScaleMode mode = Settings.FULLSCREEN_VIDEO_SCALE.get();
+        if (mode == VideoScaleMode.DEFAULT) {
+            // Keep the video's size, only move it to the top or bottom of the screen.
+            switch (Settings.FULLSCREEN_VIDEO_POSITION.get()) {
+                case TOP -> view.setTranslationY(-(loc[1] + contentTop));
+                case BOTTOM -> view.setTranslationY(displayH - (loc[1] + contentTop + contentH));
+                default -> {
+                }
+            }
+            return;
+        }
         if (mode == VideoScaleMode.ZOOM) {
             final float scale = Math.max(displayW / contentW, displayH / contentH);
             view.setPivotX(contentLeft + contentW / 2f);
@@ -367,7 +392,7 @@ public class FullscreenVideoScalePatch {
 
         preDrawListener = () -> {
             try {
-                if (!shouldScale() || Settings.FULLSCREEN_VIDEO_SCALE.get() == VideoScaleMode.DEFAULT) {
+                if (!shouldScale() || isDefaultTransform()) {
                     View target = scaledViewRef.get();
                     if (target == null) {
                         target = resolvePlayerView();
@@ -429,6 +454,14 @@ public class FullscreenVideoScalePatch {
      *
      * @see <a href="https://github.com/MorpheApp/morphe-patches/issues/2652">#2652</a>
      */
+    /**
+     * True when neither scaling nor vertical repositioning is needed.
+     */
+    private static boolean isDefaultTransform() {
+        return Settings.FULLSCREEN_VIDEO_SCALE.get() == VideoScaleMode.DEFAULT
+                && Settings.FULLSCREEN_VIDEO_POSITION.get() == VideoPosition.CENTER;
+    }
+
     @SuppressWarnings("BooleanMethodIsAlwaysInverted")
     private static boolean shouldScale() {
         return PlayerType.getCurrent() == PlayerType.WATCH_WHILE_FULLSCREEN;
