@@ -11,6 +11,7 @@ import android.graphics.drawable.DrawableWrapper
 import android.view.View
 import android.widget.ImageView
 import app.morphe.extension.shared.utils.Logger
+import app.morphe.extension.shared.utils.PackageUtils
 import app.morphe.extension.shared.utils.ResourceType
 import app.morphe.extension.shared.utils.ResourceUtils
 import app.morphe.extension.shared.utils.Utils
@@ -68,6 +69,7 @@ class PlayerControlButton(
         visibilityCheck = buttonVisibility
         buttonRef = WeakReference<ImageView?>(imageView)
         isVisible = false
+        applySlotWidth()
 
         // Update the visibility after the player type changes.
         // This ensures that button animations are cleared and their states are updated correctly
@@ -94,6 +96,25 @@ class PlayerControlButton(
     }
 
     fun imageView() = activeButton()
+
+    /**
+     * Uses the same large-screen check as the rotate buttons: original 36dp slots on
+     * tablets / unfolded foldables, tighter 26dp slots on phone-width screens.
+     * Re-applied whenever the button is shown, so folding or unfolding is picked up.
+     * The 56dp "wider buttons space" patch option is left untouched.
+     */
+    private fun applySlotWidth() {
+        val wideSlot = Utils.dipToPixels(36f)
+        val narrowSlot = Utils.dipToPixels(26f)
+        val target = if (PackageUtils.isTablet()) wideSlot else narrowSlot
+        listOf(activeButton(), activePlaceholder()).forEach { view ->
+            val params = view?.layoutParams ?: return@forEach
+            if ((params.width == wideSlot || params.width == narrowSlot) && params.width != target) {
+                params.width = target
+                view.layoutParams = params
+            }
+        }
+    }
 
     /**
      * Sets the button icon using YouTube's active thin or bold icon style.
@@ -186,6 +207,7 @@ class PlayerControlButton(
             }
 
             if (visible && shouldBeShown) {
+                applySlotWidth()
                 val animate = button.animate()
                 animate.cancel()
                 button.visibility = View.VISIBLE
@@ -242,6 +264,7 @@ class PlayerControlButton(
 
             if (visibilityCheck.shouldBeShown()) {
                 if (isVisible) {
+                    applySlotWidth()
                     button.visibility = View.VISIBLE
                     button.alpha = 1f
                     applyIconShadow(button)
