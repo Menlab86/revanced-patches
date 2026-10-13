@@ -539,7 +539,7 @@ val overlayButtonsPatch = resourcePatch(
                         )
 
                         val layoutHeight = if (useWiderButtonsSpace) "56.0dip" else "48.0dip"
-                        val layoutWidth = if (useWiderButtonsSpace) "56.0dip" else "36.0dip"
+                        val layoutWidth = if (useWiderButtonsSpace) "56.0dip" else "26.0dip"
 
                         // The old layout uses the configured spacer and button height. Sharing
                         // the scroll container also preserves portrait/landscape button limits.
