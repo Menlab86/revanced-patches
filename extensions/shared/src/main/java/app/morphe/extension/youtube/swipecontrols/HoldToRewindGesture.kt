@@ -3,6 +3,16 @@ package app.morphe.extension.youtube.swipecontrols
 import android.app.Activity
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.Canvas
+import android.graphics.ColorFilter
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.drawable.Drawable
+import android.util.TypedValue
+import android.widget.ImageView
+import android.widget.LinearLayout
+import app.morphe.extension.youtube.utils.VideoUtils
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
@@ -14,6 +24,8 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import app.morphe.extension.shared.utils.Logger
+import app.morphe.extension.shared.utils.ResourceType
+import app.morphe.extension.shared.utils.ResourceUtils
 import app.morphe.extension.shared.utils.Utils
 import app.morphe.extension.youtube.patches.FullscreenVideoScalePatch
 import app.morphe.extension.youtube.settings.Settings
@@ -42,7 +54,7 @@ object HoldToRewindGesture {
 
     private var activityRef = WeakReference<Activity>(null)
     private var cancelDownstream: ((MotionEvent) -> Unit)? = null
-    private var indicator: TextView? = null
+    private var indicator: ViewGroup? = null
 
     private val startRunnable = Runnable { startRewind() }
     private val tickRunnable = object : Runnable {
@@ -173,30 +185,118 @@ object HoldToRewindGesture {
         hideIndicator()
     }
 
+    /**
+     * Mirrors YouTube's hold-to-speed-up pill ("4.40x ▶▶"), measured from the stock overlay:
+     * ~77x31dp, fully rounded, black at 60%, white 13.5sp text, 7dp gap, centered on the
+     * player 16dp below its top edge. Arrows come first here since it rewinds.
+     */
     private fun showIndicator(activity: Activity) {
         hideIndicator()
         val root = activity.window?.decorView as? ViewGroup ?: return
         val rect = playerRect() ?: return
-        val padH = Utils.dipToPixels(14f)
-        val padV = Utils.dipToPixels(6f)
-        val speedText = if (rewindSpeed % 1f == 0f) rewindSpeed.toInt().toString() else rewindSpeed.toString()
-        val label = TextView(activity).apply {
-            text = "⏪ ${speedText}x"
-            setTextColor(Color.WHITE)
-            textSize = 16f
-            setPadding(padH, padV, padH, padV)
+
+        val pillHeight = Utils.dipToPixels(31f)
+        val pill = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = pillHeight
+            val padH = Utils.dipToPixels(12.5f)
+            setPadding(padH, 0, padH, 0)
             background = GradientDrawable().apply {
-                setColor(Color.argb(160, 0, 0, 0))
-                cornerRadius = Utils.dipToPixels(16f).toFloat()
+                setColor(Color.argb(153, 0, 0, 0))
+                cornerRadius = pillHeight / 2f
+            }
+            addView(
+                ImageView(activity).apply { setImageDrawable(rewindIcon(activity)) },
+                LinearLayout.LayoutParams(Utils.dipToPixels(18f), Utils.dipToPixels(18f))
+            )
+            addView(
+                TextView(activity).apply {
+                    text = VideoUtils.formatSpeedStringX(rewindSpeed, 2)
+                    setTextColor(Color.WHITE)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
+                    includeFontPadding = false
+                },
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { leftMargin = Utils.dipToPixels(5.5f) }
+            )
+        }
+
+        // Full player-width strip so the pill centers on the video, not the screen.
+        val strip = FrameLayout(activity).apply {
+            addView(
+                pill,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    pillHeight,
+                    Gravity.CENTER_HORIZONTAL
+                )
+            )
+        }
+        root.addView(
+            strip,
+            FrameLayout.LayoutParams(rect.width(), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                leftMargin = rect.left
+                topMargin = rect.top + Utils.dipToPixels(16f)
+            }
+        )
+        strip.alpha = 0f
+        strip.animate().alpha(1f).setDuration(150).start()
+        indicator = strip
+    }
+
+    /**
+     * YouTube's own rewind glyph, the counterpart of the fast-forward icon in its speed pill.
+     */
+    private fun rewindIcon(activity: Activity): Drawable {
+        for (name in arrayOf(
+            "yt_fill_experimental_fast_rewind_vd_theme_24",
+            "yt_fill_experimental_fast_rewind_black_24",
+            "quantum_ic_fast_rewind_white_24",
+        )) {
+            val id = ResourceUtils.getIdentifier(name, ResourceType.DRAWABLE)
+            if (id != 0) {
+                val icon = activity.getDrawable(id)?.mutate() ?: continue
+                icon.setTint(Color.WHITE)
+                return icon
             }
         }
-        val params = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.TOP or Gravity.CENTER_HORIZONTAL
-        ).apply { topMargin = rect.top + Utils.dipToPixels(24f) }
-        root.addView(label, params)
-        indicator = label
+        return RewindArrowsDrawable()
+    }
+
+    /**
+     * Fallback: two solid left-pointing triangles, if YouTube's icon is missing.
+     */
+    private class RewindArrowsDrawable : Drawable() {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+        private val path = Path()
+
+        override fun draw(canvas: Canvas) {
+            val b = bounds
+            val half = b.width() / 2f
+            path.reset()
+            for (i in 0..1) {
+                val left = b.left + half * i
+                path.moveTo(left, b.exactCenterY())
+                path.lineTo(left + half, b.top.toFloat())
+                path.lineTo(left + half, b.bottom.toFloat())
+                path.close()
+            }
+            canvas.drawPath(path, paint)
+        }
+
+        override fun setAlpha(alpha: Int) {
+            paint.alpha = alpha
+        }
+
+        override fun setColorFilter(colorFilter: ColorFilter?) {
+            paint.colorFilter = colorFilter
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
 
     private fun hideIndicator() {
