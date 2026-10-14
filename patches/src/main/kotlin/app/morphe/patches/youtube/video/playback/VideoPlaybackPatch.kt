@@ -88,6 +88,8 @@ private const val EXTENSION_VP9_CODEC_CLASS_DESCRIPTOR =
     "$VIDEO_PATH/VP9CodecPatch;"
 private const val EXTENSION_AV1_CODEC_CLASS_DESCRIPTOR =
     "$VIDEO_PATH/AV1CodecPatch;"
+private const val EXTENSION_AUDIO_ONLY_CLASS_DESCRIPTOR =
+    "$VIDEO_PATH/AudioOnlyPatch;"
 private const val EXTENSION_CUSTOM_PLAYBACK_SPEED_CLASS_DESCRIPTOR =
     "$VIDEO_PATH/CustomPlaybackSpeedPatch;"
 private const val EXTENSION_PLAYBACK_SPEED_CLASS_DESCRIPTOR =
@@ -414,6 +416,17 @@ val videoPlaybackPatch = bytecodePatch(
                     move-result p$parameter
                     """
             }.joinToString("\n") { it }
+        )
+
+        // endregion
+
+        // region patch for audio only mode
+
+        VideoLoadRequestConstructorFingerprint.method.addInstructions(
+            0, """
+                invoke-static {p4}, $EXTENSION_AUDIO_ONLY_CLASS_DESCRIPTOR->forceAudioOnly(Z)Z
+                move-result p4
+                """
         )
 
         // endregion

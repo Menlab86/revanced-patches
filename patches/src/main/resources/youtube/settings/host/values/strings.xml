@@ -2951,4 +2951,10 @@ Tap and hold to reset to center."</string>
     <string name="revanced_disable_av1_codec_summary_on">"AV1 codec is disabled
 
 VP9 is used instead, which keeps full resolution. Use this if videos sometimes play audio with a frozen picture"</string>
+    <string name="revanced_audio_only_mode_title">Audio only mode</string>
+    <string name="revanced_audio_only_mode_summary_on">Videos load audio only (applies from the next video)</string>
+    <string name="revanced_audio_only_mode_summary_off">Videos load normally</string>
+    <string name="revanced_hold_left_to_rewind_title">Hold left side to rewind</string>
+    <string name="revanced_hold_left_to_rewind_summary_on">Pressing and holding the left third of the video rewinds at the hold speed</string>
+    <string name="revanced_hold_left_to_rewind_summary_off">Holding the left side uses the normal hold behavior</string>
 </resources>

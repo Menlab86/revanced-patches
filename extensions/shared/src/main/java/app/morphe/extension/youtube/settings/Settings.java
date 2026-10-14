@@ -504,6 +504,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting DISABLE_SPEED_OVERLAY = new BooleanSetting("revanced_disable_speed_overlay", FALSE, true);
     public static final FloatSetting SPEED_OVERLAY_VALUE = new FloatSetting("revanced_speed_overlay_value", 2.0f,
             true, new SliderConfig(0, 8, 0.1, "x"), parentInverted(DISABLE_SPEED_OVERLAY));
+    public static final BooleanSetting HOLD_LEFT_TO_REWIND = new BooleanSetting("revanced_hold_left_to_rewind", TRUE);
     public static final BooleanSetting HIDE_CHANNEL_WATERMARK = new BooleanSetting("revanced_hide_channel_watermark", TRUE);
     public static final BooleanSetting HIDE_CROWDFUNDING_BOX = new BooleanSetting("revanced_hide_crowdfunding_box", TRUE, true);
     public static final BooleanSetting HIDE_DOUBLE_TAP_OVERLAY_FILTER = new BooleanSetting("revanced_hide_double_tap_overlay_filter", FALSE, true);
@@ -982,6 +983,7 @@ public class Settings extends SharedYouTubeSettings {
             "revanced_force_hdr_video_user_dialog_message", parentInverted(DISABLE_HDR_VIDEO));
     public static final BooleanSetting DISABLE_VP9_CODEC = new BooleanSetting("revanced_disable_vp9_codec", FALSE, true);
     public static final BooleanSetting DISABLE_AV1_CODEC = new BooleanSetting("revanced_disable_av1_codec", FALSE, true);
+    public static final BooleanSetting AUDIO_ONLY_MODE = new BooleanSetting("revanced_audio_only_mode", FALSE);
 
     // PreferenceScreen: Video - Playback speed
     public static final FloatSetting DEFAULT_PLAYBACK_SPEED = new FloatSetting("revanced_default_playback_speed", -2.0f, false, true);

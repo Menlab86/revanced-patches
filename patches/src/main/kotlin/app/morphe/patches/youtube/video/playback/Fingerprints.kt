@@ -204,6 +204,32 @@ internal object VideoQualityItemOnClickFingerprint : Fingerprint(
     }
 )
 
+/**
+ * Video load (Onesie) request. The boolean after the Optional is the audio-only flag,
+ * logged as "MedialibPlayer.loadOnesieVideo(cpn=%s positionMs=%s audioOnly=%s)".
+ */
+internal object VideoLoadRequestConstructorFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
+    returnType = "V",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Lj\$/time/Duration;",
+        "Lj\$/util/Optional;",
+        "Z",
+        "Landroid/net/Uri;",
+        "L",
+        "Z",
+        "Lj\$/util/Optional;",
+        "Lj\$/util/Optional;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "Ljava/lang/Integer;",
+        "L",
+        "L",
+        "L",
+    )
+)
+
 internal object Av1CapabilityFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Z",

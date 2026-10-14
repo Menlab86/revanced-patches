@@ -95,6 +95,14 @@ class SwipeControlsHostActivity : Activity() {
             return super.dispatchTouchEvent(ev)
         }
 
+        if (HoldToRewindGesture.onTouchEvent(this, ev) { cancel ->
+                gesture.submitTouchEvent(cancel)
+                dispatchDownstreamTouchEvent(cancel)
+            }
+        ) {
+            return true
+        }
+
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> isTouchingNewSegmentLayout =
                 SponsorBlockViewController.isNewSegmentLayoutVisibleAndContains(ev.rawX, ev.rawY)

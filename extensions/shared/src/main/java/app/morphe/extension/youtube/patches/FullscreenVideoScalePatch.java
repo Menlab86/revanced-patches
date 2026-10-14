@@ -449,6 +449,14 @@ public class FullscreenVideoScalePatch {
         return PlayerType.getCurrent() == PlayerType.WATCH_WHILE_FULLSCREEN;
     }
 
+    /**
+     * The YouTube player view, if one is currently attached.
+     */
+    @Nullable
+    public static View getPlayerView() {
+        return resolvePlayerView();
+    }
+
     @Nullable
     private static View resolvePlayerView() {
         View cached = playerViewRef.get();
