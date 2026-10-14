@@ -23,7 +23,7 @@ public final class MembersOnlyVideosFilter extends Filter {
         addPathCallbacks(
                 new StringFilterGroup(
                         Settings.HIDE_MEMBERS_ONLY_VIDEOS,
-                        "video_lockup.eml"
+                        "rich_grid_row.eml"
                 )
         );
     }
@@ -31,16 +31,38 @@ public final class MembersOnlyVideosFilter extends Filter {
     @Override
     public boolean isFiltered(String path, String identifier, String allValue, byte[] buffer,
                               StringFilterGroup matchedGroup, FilterContentType contentType, int contentIndex) {
-        // Only the whole card, not its thumbnail/metadata children.
-        if (path.contains("video_lockup_")) {
-            return false;
-        }
         // Channel pages only (browse ids of channels start with UC).
         if (!RootView.getBrowseId().startsWith("UC")) {
             return false;
         }
 
+        // Thumbnail/metadata children of a card are never filtered on their own.
+        if (path.contains("video_lockup_")) {
+            return false;
+        }
+
         final String content = new String(buffer);
+
+        if (!path.contains("video_lockup.eml")) {
+            // Row level: hide the whole row (no empty gap) when every video in it is members-only.
+            // Mixed rows fall through to the per-card check below.
+            boolean anyCard = false;
+            String[] cards = content.split("video_lockup\\.eml");
+            for (int i = 1; i < cards.length; i++) {
+                if (!cards[i].contains("i.ytimg.com/vi/")) continue;
+                anyCard = true;
+                if (!isMembersOnly(cards[i])) {
+                    return false;
+                }
+            }
+            return anyCard;
+        }
+
+        // Card level (rows that mix normal and members-only videos).
+        return isMembersOnly(content);
+    }
+
+    private static boolean isMembersOnly(String content) {
         for (String marker : MEMBERS_ONLY_MARKERS) {
             if (content.contains(marker)) {
                 return true;

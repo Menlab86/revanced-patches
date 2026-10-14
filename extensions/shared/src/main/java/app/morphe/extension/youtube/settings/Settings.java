@@ -984,7 +984,6 @@ public class Settings extends SharedYouTubeSettings {
             "revanced_force_hdr_video_user_dialog_message", parentInverted(DISABLE_HDR_VIDEO));
     public static final BooleanSetting DISABLE_VP9_CODEC = new BooleanSetting("revanced_disable_vp9_codec", FALSE, true);
     public static final BooleanSetting DISABLE_AV1_CODEC = new BooleanSetting("revanced_disable_av1_codec", FALSE, true);
-    public static final BooleanSetting AUDIO_ONLY_MODE = new BooleanSetting("revanced_audio_only_mode", FALSE);
 
     // PreferenceScreen: Video - Playback speed
     public static final FloatSetting DEFAULT_PLAYBACK_SPEED = new FloatSetting("revanced_default_playback_speed", -2.0f, false, true);
