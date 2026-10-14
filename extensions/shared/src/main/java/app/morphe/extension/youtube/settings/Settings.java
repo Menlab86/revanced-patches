@@ -506,6 +506,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final FloatSetting SPEED_OVERLAY_VALUE = new FloatSetting("revanced_speed_overlay_value", 2.0f,
             true, new SliderConfig(0, 8, 0.1, "x"), parentInverted(DISABLE_SPEED_OVERLAY));
     public static final BooleanSetting HOLD_LEFT_TO_REWIND = new BooleanSetting("revanced_hold_left_to_rewind", TRUE);
+    public static final BooleanSetting HOLD_SPEED_RIGHT_SIDE_ONLY = new BooleanSetting("revanced_hold_speed_right_side_only", TRUE);
     public static final BooleanSetting HIDE_CHANNEL_WATERMARK = new BooleanSetting("revanced_hide_channel_watermark", TRUE);
     public static final BooleanSetting HIDE_CROWDFUNDING_BOX = new BooleanSetting("revanced_hide_crowdfunding_box", TRUE, true);
     public static final BooleanSetting HIDE_DOUBLE_TAP_OVERLAY_FILTER = new BooleanSetting("revanced_hide_double_tap_overlay_filter", FALSE, true);

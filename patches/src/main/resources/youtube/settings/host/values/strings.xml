@@ -2957,4 +2957,7 @@ VP9 is used instead, which keeps full resolution. Use this if videos sometimes p
     <string name="revanced_hide_members_only_videos_title">Hide members-only videos</string>
     <string name="revanced_hide_members_only_videos_summary_on">Members-only videos are hidden on channel pages</string>
     <string name="revanced_hide_members_only_videos_summary_off">Members-only videos are shown on channel pages</string>
+    <string name="revanced_hold_speed_right_side_only_title">Speed up only on right side</string>
+    <string name="revanced_hold_speed_right_side_only_summary_on">Holding only speeds up on the right third of the video; holding the middle does nothing</string>
+    <string name="revanced_hold_speed_right_side_only_summary_off">Holding anywhere outside the rewind area speeds up</string>
 </resources>

@@ -46,6 +46,10 @@ object HoldToRewindGesture {
 
     private var pending = false
     private var rewinding = false
+
+    /** Middle-third hold: swallowed so only the right side speeds up. */
+    private var pendingBlock = false
+    private var blocking = false
     private var downRawX = 0f
     private var downRawY = 0f
     private var downTime = 0L
@@ -56,7 +60,7 @@ object HoldToRewindGesture {
     private var cancelDownstream: ((MotionEvent) -> Unit)? = null
     private var indicator: ViewGroup? = null
 
-    private val startRunnable = Runnable { startRewind() }
+    private val startRunnable = Runnable { if (pendingBlock) startBlock() else startRewind() }
     private val tickRunnable = object : Runnable {
         override fun run() {
             tick()
@@ -77,8 +81,11 @@ object HoldToRewindGesture {
                 MotionEvent.ACTION_DOWN -> {
                     cancelPending()
                     if (rewinding) stopRewind()
-                    if (isInRewindZone(ev)) {
+                    blocking = false
+                    val zone = holdZone(ev)
+                    if (zone != Zone.NONE) {
                         pending = true
+                        pendingBlock = zone == Zone.BLOCK
                         downRawX = ev.rawX
                         downRawY = ev.rawY
                         downTime = ev.downTime
@@ -90,7 +97,7 @@ object HoldToRewindGesture {
                 }
 
                 MotionEvent.ACTION_MOVE -> {
-                    if (rewinding) return true
+                    if (rewinding || blocking) return true
                     if (pending) {
                         val slop = ViewConfiguration.get(activity).scaledTouchSlop
                         if (abs(ev.rawX - downRawX) > slop || abs(ev.rawY - downRawY) > slop) {
@@ -102,12 +109,16 @@ object HoldToRewindGesture {
 
                 MotionEvent.ACTION_POINTER_DOWN -> {
                     cancelPending()
-                    return rewinding
+                    return rewinding || blocking
                 }
 
                 MotionEvent.ACTION_UP,
                 MotionEvent.ACTION_CANCEL -> {
                     cancelPending()
+                    if (blocking) {
+                        blocking = false
+                        return true
+                    }
                     if (rewinding) {
                         stopRewind()
                         return true
@@ -118,15 +129,49 @@ object HoldToRewindGesture {
         } catch (ex: Exception) {
             Logger.printException({ "HoldToRewindGesture onTouchEvent failure" }, ex)
         }
-        return rewinding
+        return rewinding || blocking
     }
 
-    private fun isInRewindZone(ev: MotionEvent): Boolean {
-        if (!Settings.HOLD_LEFT_TO_REWIND.get()) return false
-        if (!PlayerType.current.isMaximizedOrFullscreen()) return false
-        val rect = playerRect() ?: return false
-        if (!rect.contains(ev.rawX.toInt(), ev.rawY.toInt())) return false
-        return ev.rawX < rect.left + rect.width() / 3f
+    private enum class Zone { NONE, REWIND, BLOCK }
+
+    /**
+     * Left third rewinds, middle third does nothing (if enabled), right third is
+     * left to YouTube's own hold-to-speed-up.
+     */
+    private fun holdZone(ev: MotionEvent): Zone {
+        val rewindEnabled = Settings.HOLD_LEFT_TO_REWIND.get()
+        val rightOnly = Settings.HOLD_SPEED_RIGHT_SIDE_ONLY.get()
+        if (!rewindEnabled && !rightOnly) return Zone.NONE
+        if (!PlayerType.current.isMaximizedOrFullscreen()) return Zone.NONE
+        val rect = playerRect() ?: return Zone.NONE
+        if (!rect.contains(ev.rawX.toInt(), ev.rawY.toInt())) return Zone.NONE
+        val third = rect.width() / 3f
+        return when {
+            ev.rawX < rect.left + third -> when {
+                rewindEnabled -> Zone.REWIND
+                rightOnly -> Zone.BLOCK
+                else -> Zone.NONE
+            }
+            ev.rawX < rect.left + 2 * third -> if (rightOnly) Zone.BLOCK else Zone.NONE
+            else -> Zone.NONE
+        }
+    }
+
+    private fun sendCancelDownstream() {
+        val cancel = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), MotionEvent.ACTION_CANCEL, downRawX, downRawY, 0)
+        try {
+            cancelDownstream?.invoke(cancel)
+        } finally {
+            cancel.recycle()
+        }
+    }
+
+    private fun startBlock() {
+        if (!pending) return
+        pending = false
+        // Cancel before YouTube's long press fires, so holding here never speeds up.
+        sendCancelDownstream()
+        blocking = true
     }
 
     private fun playerRect(): Rect? {
@@ -153,13 +198,7 @@ object HoldToRewindGesture {
         val activity = activityRef.get() ?: return
 
         // Cancel the press for YouTube and swipe controls, so neither acts on it.
-        val now = SystemClock.uptimeMillis()
-        val cancel = MotionEvent.obtain(downTime, now, MotionEvent.ACTION_CANCEL, downRawX, downRawY, 0)
-        try {
-            cancelDownstream?.invoke(cancel)
-        } finally {
-            cancel.recycle()
-        }
+        sendCancelDownstream()
 
         val hold = Settings.SPEED_OVERLAY_VALUE.get()
         rewindSpeed = if (hold > 1f) hold else DEFAULT_REWIND_SPEED
