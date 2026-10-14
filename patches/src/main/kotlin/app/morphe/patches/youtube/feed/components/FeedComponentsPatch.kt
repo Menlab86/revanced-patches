@@ -75,6 +75,8 @@ private const val FEED_COMPONENTS_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/FeedComponentsFilter;"
 private const val FEED_VIDEO_VIEWS_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/FeedVideoViewsFilter;"
+private const val MEMBERS_ONLY_VIDEOS_FILTER_CLASS_DESCRIPTOR =
+    "$COMPONENTS_PATH/MembersOnlyVideosFilter;"
 private const val KEYWORD_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/KeywordContentFilter;"
 private const val AISLIST_FILTER_CLASS_DESCRIPTOR =
@@ -541,6 +543,7 @@ val feedComponentsPatch = bytecodePatch(
 
         addLithoFilter(FEED_COMPONENTS_FILTER_CLASS_DESCRIPTOR)
         addLithoFilter(FEED_VIDEO_VIEWS_FILTER_CLASS_DESCRIPTOR)
+        addLithoFilter(MEMBERS_ONLY_VIDEOS_FILTER_CLASS_DESCRIPTOR)
         addLithoFilter(KEYWORD_FILTER_CLASS_DESCRIPTOR)
         addLithoFilter(AISLIST_FILTER_CLASS_DESCRIPTOR)
 
