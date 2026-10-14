@@ -2946,4 +2946,9 @@ Tap and hold to reset to center."</string>
     <string name="revanced_fullscreen_video_position_center">Center</string>
     <string name="revanced_fullscreen_video_position_reset_toast">Video position reset to center</string>
     <string name="revanced_fullscreen_video_position_done">Done</string>
+    <string name="revanced_disable_av1_codec_title">Disable AV1 codec</string>
+    <string name="revanced_disable_av1_codec_summary_off">AV1 codec is enabled</string>
+    <string name="revanced_disable_av1_codec_summary_on">"AV1 codec is disabled
+
+VP9 is used instead, which keeps full resolution. Use this if videos sometimes play audio with a frozen picture"</string>
 </resources>

@@ -204,6 +204,15 @@ internal object VideoQualityItemOnClickFingerprint : Fingerprint(
     }
 )
 
+internal object Av1CapabilityFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    strings = listOf(
+        "av1_supported",
+        "video/av01"
+    )
+)
+
 internal object Vp9CapabilityFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Z",

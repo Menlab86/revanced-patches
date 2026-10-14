@@ -86,6 +86,8 @@ private const val EXTENSION_SHORTS_QUALITY_MENU_INTERFACE =
     $$"$$VIDEO_PATH/AdvancedVideoQualityMenuPatch$ShortsQualityMenuInterface;"
 private const val EXTENSION_VP9_CODEC_CLASS_DESCRIPTOR =
     "$VIDEO_PATH/VP9CodecPatch;"
+private const val EXTENSION_AV1_CODEC_CLASS_DESCRIPTOR =
+    "$VIDEO_PATH/AV1CodecPatch;"
 private const val EXTENSION_CUSTOM_PLAYBACK_SPEED_CLASS_DESCRIPTOR =
     "$VIDEO_PATH/CustomPlaybackSpeedPatch;"
 private const val EXTENSION_PLAYBACK_SPEED_CLASS_DESCRIPTOR =
@@ -413,6 +415,21 @@ val videoPlaybackPatch = bytecodePatch(
                     """
             }.joinToString("\n") { it }
         )
+
+        // endregion
+
+        // region patch for disable AV1 codec
+
+        Av1CapabilityFingerprint.method.apply {
+            addInstructionsWithLabels(
+                0, """
+                    invoke-static {}, $EXTENSION_AV1_CODEC_CLASS_DESCRIPTOR->disableAV1Codec()Z
+                    move-result v0
+                    if-nez v0, :default
+                    return v0
+                    """, ExternalLabel("default", getInstruction(0))
+            )
+        }
 
         // endregion
 
