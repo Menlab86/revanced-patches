@@ -2960,4 +2960,7 @@ VP9 is used instead, which keeps full resolution. Use this if videos sometimes p
     <string name="revanced_hold_speed_right_side_only_title">Speed up only on right side</string>
     <string name="revanced_hold_speed_right_side_only_summary_on">Holding only speeds up on the right third of the video; holding the middle does nothing</string>
     <string name="revanced_hold_speed_right_side_only_summary_off">Holding anywhere outside the rewind area speeds up</string>
+    <string name="revanced_channel_videos_default_public_title">Show public videos by default</string>
+    <string name="revanced_channel_videos_default_public_summary_on">A channel's Videos tab opens with the Public filter selected</string>
+    <string name="revanced_channel_videos_default_public_summary_off">A channel's Videos tab opens with all videos</string>
 </resources>

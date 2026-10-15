@@ -293,6 +293,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_LINKS_PREVIEW = new BooleanSetting("revanced_hide_links_preview", TRUE);
     public static final BooleanSetting HIDE_MEMBERS_SHELF = new BooleanSetting("revanced_hide_members_shelf", TRUE);
     public static final BooleanSetting HIDE_MEMBERS_ONLY_VIDEOS = new BooleanSetting("revanced_hide_members_only_videos", FALSE);
+    public static final BooleanSetting CHANNEL_VIDEOS_DEFAULT_PUBLIC = new BooleanSetting("revanced_channel_videos_default_public", TRUE);
     public static final BooleanSetting HIDE_STORE_BUTTON = new BooleanSetting("revanced_hide_store_button", TRUE);
     public static final BooleanSetting HIDE_SUBSCRIBE_BUTTON_IN_CHANNEL_PAGE = new BooleanSetting("revanced_hide_subscribe_button_in_channel_page", FALSE);
 
