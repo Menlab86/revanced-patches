@@ -84,8 +84,13 @@ public final class ChannelPublicVideosFilter extends Filter {
      */
     @Nullable
     public static byte[] getChannelVideosFormData(@Nullable String browseId, @Nullable String params,
-                                                  @Nullable String continuation) {
+                                                  @Nullable String continuation, @Nullable Object formData) {
         try {
+            final int formDataSize = serializedSize(formData);
+            Logger.printDebug(() -> "Browse request: browseId=" + browseId + " params=" + params
+                    + " continuation=" + (continuation == null ? "null" : continuation.length() + " chars")
+                    + " formData=" + (formData == null ? "null" : formDataSize + " bytes"));
+            if (formDataSize != 0) return null; // A filter is already set (or unreadable).
             if (!Settings.CHANNEL_VIDEOS_DEFAULT_PUBLIC.get()) return null;
             if (browseId == null || !browseId.startsWith("UC")) return null;
             if (continuation != null && !continuation.isEmpty()) return null; // Next pages keep their filter.
@@ -97,16 +102,29 @@ public final class ChannelPublicVideosFilter extends Filter {
             writeVarint(filterList, token.length);
             filterList.write(token, 0, token.length);
 
-            ByteArrayOutputStream formData = new ByteArrayOutputStream();
-            writeTag(formData, FILTERED_BROWSE_PARAMS_FIELD, 2);
-            writeVarint(formData, filterList.size());
-            filterList.writeTo(formData);
+            ByteArrayOutputStream publicFormData = new ByteArrayOutputStream();
+            writeTag(publicFormData, FILTERED_BROWSE_PARAMS_FIELD, 2);
+            writeVarint(publicFormData, filterList.size());
+            filterList.writeTo(publicFormData);
 
             Logger.printDebug(() -> "Requesting public videos for " + browseId);
-            return formData.toByteArray();
+            return publicFormData.toByteArray();
         } catch (Exception ex) {
             Logger.printException(() -> "getChannelVideosFormData failure", ex);
             return null;
+        }
+    }
+
+    /**
+     * Serialized size of a protobuf message, 0 if null or empty, -1 if unknown.
+     */
+    private static int serializedSize(@Nullable Object message) {
+        if (message == null) return 0;
+        try {
+            Object bytes = message.getClass().getMethod("toByteArray").invoke(message);
+            return bytes instanceof byte[] array ? array.length : -1;
+        } catch (Exception ex) {
+            return -1;
         }
     }
 

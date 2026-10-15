@@ -586,9 +586,9 @@ val feedComponentsPatch = bytecodePatch(
             // Every method reading the form data (cache key and request builder) gets the default first.
             match.classDef.methods.filter { method ->
                 val implementation = method.implementation ?: return@filter false
-                // Needs this (p0) and three free locals (v0-v2) at method start.
+                // Needs this (p0) and four free locals (v0-v3) at method start.
                 !AccessFlags.STATIC.isSet(method.accessFlags) &&
-                        implementation.registerCount - method.parameters.size - 1 >= 3 &&
+                        implementation.registerCount - method.parameters.size - 1 >= 4 &&
                         implementation.instructions.any { instruction ->
                     instruction.opcode == Opcode.IGET_OBJECT &&
                             (instruction as ReferenceInstruction).reference == formDataField
@@ -596,12 +596,11 @@ val feedComponentsPatch = bytecodePatch(
             }.forEach { method ->
                 method.addInstructionsWithLabels(
                     0, """
-                        iget-object v0, p0, $formDataField
-                        if-nez v0, :morphe_keep_form_data
+                        iget-object v3, p0, $formDataField
                         iget-object v0, p0, $browseIdField
                         iget-object v1, p0, $paramsField
                         iget-object v2, p0, $continuationField
-                        invoke-static {v0, v1, v2}, $CHANNEL_PUBLIC_VIDEOS_FILTER_CLASS_DESCRIPTOR->getChannelVideosFormData(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)[B
+                        invoke-static {v0, v1, v2, v3}, $CHANNEL_PUBLIC_VIDEOS_FILTER_CLASS_DESCRIPTOR->getChannelVideosFormData(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Object;)[B
                         move-result-object v0
                         if-eqz v0, :morphe_keep_form_data
                         sget-object v1, $formDataDefault
