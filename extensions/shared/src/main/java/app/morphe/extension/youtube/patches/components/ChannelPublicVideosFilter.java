@@ -7,7 +7,12 @@ import android.graphics.Color;
 import android.view.View;
 import android.view.ViewGroup;
 
+import android.util.Base64;
+
 import androidx.annotation.Nullable;
+
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 
 import app.morphe.extension.shared.patches.components.Filter;
 import app.morphe.extension.shared.patches.components.StringFilterGroup;
@@ -38,6 +43,13 @@ public final class ChannelPublicVideosFilter extends Filter {
     private static final int MAX_ATTEMPTS = 6;
     private static final long ATTEMPT_DELAY_MS = 300;
 
+    /** The full Public chip token, exactly as the chip sends it. */
+    private static final String PUBLIC_FILTER = "EhsKGQoFkhkCCAIKBxoFCgOCAQAKBxoFCgPqAQA%3D";
+    /** formData oneof field holding the list of filtered browse params. */
+    private static final int FILTERED_BROWSE_PARAMS_FIELD = 0x14bce62a;
+    /** Channel tab params field 2 = "videos". */
+    private static final byte[] VIDEOS_TAB_MARKER = {0x12, 0x06, 'v', 'i', 'd', 'e', 'o', 's'};
+
     private static String lastBrowseId = "";
     private static long lastSeenMs;
     private static boolean appliedThisVisit;
@@ -63,6 +75,66 @@ public final class ChannelPublicVideosFilter extends Filter {
             Logger.printException(() -> "ChannelPublicVideosFilter failure", ex);
         }
         return false; // Never hides anything.
+    }
+
+    /**
+     * Injection point. Called while a browse request is built, only when it has no filter yet.
+     *
+     * @return serialized formData selecting the Public filter, or null to leave the request as is.
+     */
+    @Nullable
+    public static byte[] getChannelVideosFormData(@Nullable String browseId, @Nullable String params,
+                                                  @Nullable String continuation) {
+        try {
+            if (!Settings.CHANNEL_VIDEOS_DEFAULT_PUBLIC.get()) return null;
+            if (browseId == null || !browseId.startsWith("UC")) return null;
+            if (continuation != null && !continuation.isEmpty()) return null; // Next pages keep their filter.
+            if (params == null || params.isEmpty() || !isVideosTab(params)) return null;
+
+            byte[] token = PUBLIC_FILTER.getBytes(StandardCharsets.UTF_8);
+            ByteArrayOutputStream filterList = new ByteArrayOutputStream();
+            writeTag(filterList, 1, 2);
+            writeVarint(filterList, token.length);
+            filterList.write(token, 0, token.length);
+
+            ByteArrayOutputStream formData = new ByteArrayOutputStream();
+            writeTag(formData, FILTERED_BROWSE_PARAMS_FIELD, 2);
+            writeVarint(formData, filterList.size());
+            filterList.writeTo(formData);
+
+            Logger.printDebug(() -> "Requesting public videos for " + browseId);
+            return formData.toByteArray();
+        } catch (Exception ex) {
+            Logger.printException(() -> "getChannelVideosFormData failure", ex);
+            return null;
+        }
+    }
+
+    private static boolean isVideosTab(String params) {
+        try {
+            byte[] decoded = Base64.decode(params.replace("%3D", "="), Base64.URL_SAFE);
+            outer:
+            for (int i = 0; i <= decoded.length - VIDEOS_TAB_MARKER.length; i++) {
+                for (int j = 0; j < VIDEOS_TAB_MARKER.length; j++) {
+                    if (decoded[i + j] != VIDEOS_TAB_MARKER[j]) continue outer;
+                }
+                return true;
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+        return false;
+    }
+
+    private static void writeTag(ByteArrayOutputStream out, int field, int wireType) {
+        writeVarint(out, ((long) field << 3) | wireType);
+    }
+
+    private static void writeVarint(ByteArrayOutputStream out, long value) {
+        while ((value & ~0x7FL) != 0) {
+            out.write((int) ((value & 0x7F) | 0x80));
+            value >>>= 7;
+        }
+        out.write((int) value);
     }
 
     private static synchronized void onChipBarShown(String browseId) {

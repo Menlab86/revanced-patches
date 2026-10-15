@@ -85,6 +85,19 @@ private const val AISLIST_FILTER_CLASS_DESCRIPTOR =
     "$COMPONENTS_PATH/AiSListFilter;"
 
 @Suppress("unused")
+/**
+ * Browse request cache key: lists browseId, params, continuation and the filtered browse
+ * params form data (where a channel filter chip's token goes).
+ */
+private val browseRequestCacheKeyFingerprint = Fingerprint(
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    filters = listOf(
+        string("browseId"),
+        string("filteredBrowseParamsFormData"),
+    ),
+)
+
 val feedComponentsPatch = bytecodePatch(
     HIDE_FEED_COMPONENTS.title,
     HIDE_FEED_COMPONENTS.summary,
@@ -537,6 +550,67 @@ val feedComponentsPatch = bytecodePatch(
                     addAllIndex,
                     "invoke-static { v${addAllInstruction.registerC}, v${addAllInstruction.registerD} }, " +
                             "$FEED_CLASS_DESCRIPTOR->setChannelTabs(Ljava/util/List;Ljava/util/List;)V"
+                )
+            }
+        }
+
+        // endregion
+
+        // region patch for channel Videos tab default Public filter
+
+        browseRequestCacheKeyFingerprint.match().let { match ->
+            val cacheKeyMethod = match.method
+
+            // The cache key lists the request fields by name; read the field that follows each name.
+            fun fieldAfter(name: String): FieldReference {
+                val nameIndex = cacheKeyMethod.indexOfFirstInstructionOrThrow {
+                    opcode == Opcode.CONST_STRING && getReference<StringReference>()?.string == name
+                }
+                val fieldIndex = cacheKeyMethod.indexOfFirstInstructionOrThrow(nameIndex) {
+                    opcode == Opcode.IGET_OBJECT
+                }
+                return cacheKeyMethod.getInstruction<ReferenceInstruction>(fieldIndex).reference as FieldReference
+            }
+
+            val browseIdField = fieldAfter("browseId")
+            val paramsField = fieldAfter("params")
+            val continuationField = fieldAfter("continuation")
+            val formDataField = fieldAfter("filteredBrowseParamsFormData")
+
+            val formDataClass = findMutableClassOrThrow(formDataField.type)
+            val formDataDefault = formDataClass.fields.first {
+                AccessFlags.STATIC.isSet(it.accessFlags) && it.type == formDataClass.type
+            }
+            val protoBase = formDataClass.superclass!!
+
+            // Every method reading the form data (cache key and request builder) gets the default first.
+            match.classDef.methods.filter { method ->
+                val implementation = method.implementation ?: return@filter false
+                // Needs this (p0) and three free locals (v0-v2) at method start.
+                !AccessFlags.STATIC.isSet(method.accessFlags) &&
+                        implementation.registerCount - method.parameters.size - 1 >= 3 &&
+                        implementation.instructions.any { instruction ->
+                    instruction.opcode == Opcode.IGET_OBJECT &&
+                            (instruction as ReferenceInstruction).reference == formDataField
+                        }
+            }.forEach { method ->
+                method.addInstructionsWithLabels(
+                    0, """
+                        iget-object v0, p0, $formDataField
+                        if-nez v0, :morphe_keep_form_data
+                        iget-object v0, p0, $browseIdField
+                        iget-object v1, p0, $paramsField
+                        iget-object v2, p0, $continuationField
+                        invoke-static {v0, v1, v2}, $CHANNEL_PUBLIC_VIDEOS_FILTER_CLASS_DESCRIPTOR->getChannelVideosFormData(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)[B
+                        move-result-object v0
+                        if-eqz v0, :morphe_keep_form_data
+                        sget-object v1, $formDataDefault
+                        invoke-static {v1, v0}, $protoBase->parseFrom($protoBase[B)$protoBase
+                        move-result-object v0
+                        check-cast v0, ${formDataClass.type}
+                        iput-object v0, p0, $formDataField
+                        """,
+                    ExternalLabel("morphe_keep_form_data", method.getInstruction(0))
                 )
             }
         }
