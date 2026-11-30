@@ -24,18 +24,26 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import app.morphe.extension.shared.utils.Logger;
+
 /**
  * Field of a proto message parsed without a schema.
  * <p>
  * Length delimited fields are parsed as text if the payload is printable UTF-8,
  * otherwise as a message if possible, otherwise kept as bytes.
- * Only text and varints can be modified, and fields can be removed.
+ * Only text, varints and the bytes of length delimited fields can be modified, and fields can be removed.
  * All other fields are written back unchanged.
  * Fields reference the parsed bytes instead of copying them.
  */
 public final class ProtoNode {
 
     private static final int MAX_DEPTH = 64;
+
+    /** Decoders are not thread safe, and elements are parsed on many threads. */
+    private static final ThreadLocal<CharsetDecoder> UTF_8_DECODER = ThreadLocal.withInitial(() ->
+            StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT));
 
     @Nullable
     private final ProtoNode parent;
@@ -57,7 +65,12 @@ public final class ProtoNode {
     @Nullable
     private Long varint;
     /**
-     * If the text of this field or a sub field is modified.
+     * Replaced bytes of a length delimited field.
+     */
+    @Nullable
+    private byte[] payload;
+    /**
+     * If the text of this field or a sub-field is modified.
      */
     private boolean modified;
 
@@ -77,15 +90,12 @@ public final class ProtoNode {
      */
     @Nullable
     public static List<ProtoNode> parse(byte[] bytes) {
-        CharsetDecoder decoder = StandardCharsets.UTF_8.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT);
-        return parse(bytes, 0, bytes.length, null, 0, decoder);
+        return parse(bytes, 0, bytes.length, null, 0);
     }
 
     @Nullable
     private static List<ProtoNode> parse(byte[] bytes, int start, int end, @Nullable ProtoNode parent,
-                                         int depth, CharsetDecoder decoder) {
+                                         int depth) {
         if (depth > MAX_DEPTH || start >= end) {
             return null;
         }
@@ -119,9 +129,9 @@ public final class ProtoNode {
                 ProtoNode node = new ProtoNode(parent, WireFormat.getTagFieldNumber(tag), bytes,
                         tagStart, valueStart, valueEnd, lengthDelimited);
                 if (lengthDelimited) {
-                    node.text = decodeText(bytes, valueStart, valueEnd, decoder);
+                    node.text = decodeText(bytes, valueStart, valueEnd, false);
                     if (node.text == null) {
-                        node.children = parse(bytes, valueStart, valueEnd, node, depth + 1, decoder);
+                        node.children = parse(bytes, valueStart, valueEnd, node, depth + 1);
                     }
                 }
                 nodes.add(node);
@@ -134,10 +144,12 @@ public final class ProtoNode {
     }
 
     /**
+     * @param allowLineBreaks If line breaks and tabs are allowed. Fields with line breaks are
+     *                        not parsed as text, because the tag of field 1 of a message is a line break.
      * @return The text, or null if the bytes are not printable UTF-8 text.
      */
     @Nullable
-    private static String decodeText(byte[] bytes, int start, int end, CharsetDecoder decoder) {
+    private static String decodeText(byte[] bytes, int start, int end, boolean allowLineBreaks) {
         if (start >= end) {
             return null;
         }
@@ -145,22 +157,33 @@ public final class ProtoNode {
         // Fast check for control characters, which messages usually start with.
         for (int i = start; i < end; i++) {
             final byte b = bytes[i];
-            if ((b >= 0 && b < 0x20) || b == 0x7F) {
+            if (((b >= 0 && b < 0x20) || b == 0x7F) && !(allowLineBreaks && isLineBreakOrTab(b))) {
                 return null;
             }
         }
 
         try {
-            String text = decoder.decode(ByteBuffer.wrap(bytes, start, end - start)).toString();
+            String text = UTF_8_DECODER.get().decode(ByteBuffer.wrap(bytes, start, end - start)).toString();
             for (int i = 0, length = text.length(); i < length; i++) {
-                if (Character.isISOControl(text.charAt(i))) {
+                final char c = text.charAt(i);
+                if (Character.isISOControl(c) && !(allowLineBreaks && isLineBreakOrTab(c))) {
                     return null;
                 }
             }
             return text;
         } catch (CharacterCodingException ex) {
+            Logger.printDebug(() -> "Could not decode bytes: " +
+                    Arrays.toString(Arrays.copyOfRange(bytes, start, end)), ex);
             return null;
         }
+    }
+
+    private static boolean isLineBreakOrTab(int c) {
+        return c == '\n' || c == '\r' || c == '\t';
+    }
+
+    public int getFieldNumber() {
+        return fieldNumber;
     }
 
     /**
@@ -192,14 +215,60 @@ public final class ProtoNode {
     }
 
     /**
-     * @return A copy of the payload as parsed, or the value of fields that are not length delimited.
+     * @return The text of a length delimited field, including text with line breaks that is not
+     *         parsed as text, or null if the payload is not printable UTF-8 text, such as other data.
      */
-    public byte[] getPayload() {
-        return Arrays.copyOfRange(bytes, valueStart, valueEnd);
+    @Nullable
+    public String decodeText() {
+        if (text != null) {
+            return text;
+        }
+        if (!lengthDelimited) {
+            return null;
+        }
+        return payload != null
+                ? decodeText(payload, 0, payload.length, true)
+                : decodeText(bytes, valueStart, valueEnd, true);
+    }
+
+    /**
+     * @return The text of a field with line breaks, such as a post text, which is not parsed
+     *         as text, or null if the field is not a text with line breaks.
+     */
+    @Nullable
+    private String getMultiLineText() {
+        if (text != null) {
+            return null;
+        }
+        String decoded = decodeText();
+        // A message starts with the tag of its first field, which can be a line break.
+        return decoded != null && !isLineBreakOrTab(decoded.charAt(0)) && decoded.indexOf('\n') > 0
+                ? decoded
+                : null;
     }
 
     public void setText(String text) {
         this.text = text;
+        children = null;
+        payload = null;
+        setModified();
+    }
+
+    /**
+     * @return The bytes of a length delimited field, such as a message to parse with a schema.
+     */
+    public byte[] getPayload() {
+        return payload != null
+                ? payload
+                : Arrays.copyOfRange(bytes, valueStart, valueEnd);
+    }
+
+    /**
+     * Replaces the bytes of a length delimited field, such as with a modified message.
+     */
+    public void setPayload(byte[] payload) {
+        this.payload = payload;
+        text = null;
         children = null;
         setModified();
     }
@@ -263,12 +332,52 @@ public final class ProtoNode {
         return null;
     }
 
+    /**
+     * @return The fields of the message at the field number path, or an empty list if there is no such message.
+     */
+    public static List<ProtoNode> message(List<ProtoNode> message, int... path) {
+        for (int fieldNumber : path) {
+            ProtoNode field = field(message, fieldNumber);
+            if (field == null || field.children == null) {
+                return List.of();
+            }
+            message = field.children;
+        }
+        return message;
+    }
+
     public static byte[] write(List<ProtoNode> message) throws IOException {
+        return encode(output -> write(message, output));
+    }
+
+    public interface Writer {
+        void write(CodedOutputStream output) throws IOException;
+    }
+
+    /**
+     * @return The encoded fields, such as fields to add to a message that is kept as bytes.
+     */
+    public static byte[] encode(Writer writer) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         CodedOutputStream output = CodedOutputStream.newInstance(bytes);
-        write(message, output);
+        writer.write(output);
         output.flush();
         return bytes.toByteArray();
+    }
+
+    public static byte[] encodeMessage(int fieldNumber, byte[] payload) throws IOException {
+        return encode(output -> output.writeByteArray(fieldNumber, payload));
+    }
+
+    public static byte[] encodeString(int fieldNumber, String text) throws IOException {
+        return encode(output -> output.writeString(fieldNumber, text));
+    }
+
+    public static byte[] concat(byte[] first, byte[] second) {
+        byte[] result = new byte[first.length + second.length];
+        System.arraycopy(first, 0, result, 0, first.length);
+        System.arraycopy(second, 0, result, first.length, second.length);
+        return result;
     }
 
     private static void write(List<ProtoNode> message, CodedOutputStream output) throws IOException {
@@ -276,12 +385,40 @@ public final class ProtoNode {
             List<ProtoNode> children = node.children;
             if (!node.modified) {
                 output.writeRawBytes(node.bytes, node.tagStart, node.valueEnd - node.tagStart);
+            } else if (node.payload != null) {
+                output.writeByteArray(node.fieldNumber, node.payload);
             } else if (children != null) {
                 output.writeByteArray(node.fieldNumber, write(children));
             } else if (node.text != null) {
                 output.writeString(node.fieldNumber, node.text);
             } else if (node.varint != null) {
                 output.writeUInt64(node.fieldNumber, node.varint);
+            }
+        }
+    }
+
+    /**
+     * @return All texts of the message in order, including the texts with line breaks,
+     *         which are not parsed as text fields.
+     */
+    public static List<String> texts(List<ProtoNode> message) {
+        List<String> texts = new ArrayList<>();
+        addTexts(message, texts);
+        return texts;
+    }
+
+    private static void addTexts(List<ProtoNode> message, List<String> texts) {
+        for (ProtoNode node : message) {
+            if (node.text != null) {
+                texts.add(node.text);
+                continue;
+            }
+            if (node.children != null) {
+                addTexts(node.children, texts);
+            }
+            String multiLineText = node.getMultiLineText();
+            if (multiLineText != null) {
+                texts.add(multiLineText);
             }
         }
     }

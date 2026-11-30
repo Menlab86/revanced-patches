@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-10-21.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -39,14 +40,6 @@
  *    user interface (e.g., in an "About" or "Credits" section).
  */
 
-/*
- * Portions of this file are ported from Morphe:
- * Copyright 2026 Morphe.
- * https://github.com/MorpheApp/morphe-patches
- *
- * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to this code.
- */
-
 package app.morphe.patches.music.player.components
 
 import app.morphe.patcher.Fingerprint
@@ -57,6 +50,7 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.string
+import app.morphe.patcher.util.getReference
 import app.morphe.patches.music.utils.extension.Constants.PLAYER_CLASS_DESCRIPTOR
 import app.morphe.patches.music.utils.playservice.is_7_18_or_greater
 import app.morphe.patches.music.utils.resourceid.colorGrey
@@ -73,7 +67,6 @@ import app.morphe.patches.shared.mapping.ResourceType
 import app.morphe.patches.shared.mapping.resourceLiteral
 import app.morphe.util.containsLiteralInstruction
 import app.morphe.util.fingerprint.legacyFingerprint
-import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstruction
 import app.morphe.util.or
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -225,7 +218,6 @@ internal object ModernSwitchToggleColorFingerprint : Fingerprint(
     )
 )
 
-// modified by lavinhoque33, 2026-10-04
 // 9.40: the color source is no longer read via `Lpzt;->a()` + check-cast + iget. The state object
 // exposes a field (`iget-object Liuq;->f`) that holds the int colors, so match that shape instead.
 internal object ModernSwitchToggleColorFieldFingerprint : Fingerprint(
@@ -244,7 +236,6 @@ internal object ModernSwitchToggleColorFieldFingerprint : Fingerprint(
     )
 )
 
-// modified by lavinhoque33, 2026-10-04
 // 9.40: the miniplayer background color is no longer loaded with `getColor(ytm_color_grey_12)`;
 // it is resolved from the theme attribute `playerPageDefaultBackgroundColor` and stored with an iput.
 internal object ModernMiniPlayerDefaultColorFieldFingerprint : Fingerprint(
@@ -487,7 +478,6 @@ internal val repeatTrackFingerprint = legacyFingerprint(
     strings = listOf("w_st")
 )
 
-// modified by lavinhoque33, 2026-10-04
 // 9.40: fallback for repeatTrackFingerprint; `equals` is now preceded by check-casts.
 internal object ModernRepeatTrackFingerprint : Fingerprint(
     returnType = "V",

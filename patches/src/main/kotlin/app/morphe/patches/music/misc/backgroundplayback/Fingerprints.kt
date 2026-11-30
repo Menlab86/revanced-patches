@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-10-21.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -108,7 +109,6 @@ internal object KidsBackgroundPlaybackPolicyControllerFingerprint : Fingerprint(
     )
 )
 
-// modified by lavinhoque33, 2026-10-04
 // 9.40: getRoot() is now (String, int, Bundle) instead of (String, Bundle); both shapes are accepted.
 internal object MusicBrowserServiceFingerprint : Fingerprint(
     returnType = "L",

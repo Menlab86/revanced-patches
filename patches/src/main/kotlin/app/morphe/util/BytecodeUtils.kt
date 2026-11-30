@@ -212,8 +212,10 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.MethodParameter
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction31i
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -240,12 +242,22 @@ fun parametersEqual(
     return true
 }
 
+private val moveOpcodes: EnumSet<Opcode> = EnumSet.of(
+    Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16,
+    Opcode.MOVE_WIDE, Opcode.MOVE_WIDE_FROM16, Opcode.MOVE_WIDE_16,
+    Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16
+)
+
 /**
  * Find the instruction index used for a toString() StringBuilder write of a given String name.
  *
- * @param fieldName The name of the field to find.  Partial matches are allowed.
+ * @param fieldName The name of the field to find. Partial matches are allowed.
  */
-private fun Method.findInstructionIndexFromToString(fieldName: String, isField: Boolean): Int {
+private fun Method.findInstructionIndexFromToString(
+    fieldName: String,
+    isField: Boolean,
+    allowNull: Boolean = false
+): Int {
     val stringIndex = indexOfFirstInstruction {
         val reference = getReference<StringReference>()
         reference?.string?.contains(fieldName) == true
@@ -259,7 +271,7 @@ private fun Method.findInstructionIndexFromToString(fieldName: String, isField: 
     val stringUsageIndex = indexOfFirstInstruction(stringIndex) {
         val reference = getReference<MethodReference>()
         reference?.definingClass == "Ljava/lang/StringBuilder;" &&
-                (this as? FiveRegisterInstruction)?.registerD == stringRegister
+                registersUsed.getOrNull(1) == stringRegister
     }
     if (stringUsageIndex < 0) {
         throw IllegalArgumentException("Could not find StringBuilder usage in: $this")
@@ -274,21 +286,22 @@ private fun Method.findInstructionIndexFromToString(fieldName: String, isField: 
         // Should never happen.
         throw IllegalArgumentException("Could not find StringBuilder append usage in: $this")
     }
-    var fieldUsageRegister = getInstruction<FiveRegisterInstruction>(fieldUsageIndex).registerD
+    val fieldUsageInstruction = getInstruction(fieldUsageIndex)
+    var fieldUsageRegister = fieldUsageInstruction.registersUsed.getOrElse(1) { fieldUsageInstruction.registersUsed[0] }
 
     // Look backwards up the method to find the instruction that sets the register.
     var fieldSetIndex = indexOfFirstInstructionReversedOrThrow(fieldUsageIndex - 1) {
         fieldUsageRegister == writeRegister
     }
 
-    // Some 'toString()' methods, despite using a StringBuilder,
-    // Convert the value via 'Object.toString()' or 'String.valueOf(object)' before appending it to the StringBuilder.
+    // Some 'toString()' methods, despite using a StringBuilder, Convert the value via
+    // 'Object.toString()' or 'String.valueOf(object)' before appending it to the StringBuilder.
     // In this case, the correct index cannot be found.
     // Additional validation is done to find the index of the correct field or method.
     //
-    // Only runs a maximum of 3 times to avoid getting stuck in a loop.
-    var loopCount = 3
-    while (loopCount > 0) {
+    // Check up to 3 method calls.
+    var checksLeft = 3
+    while (checksLeft > 0) {
         // If the field is a method call, then adjust from MOVE_RESULT to the method call.
         val fieldSetOpcode = getInstruction(fieldSetIndex).opcode
         if (fieldSetOpcode == MOVE_RESULT ||
@@ -298,7 +311,27 @@ private fun Method.findInstructionIndexFromToString(fieldName: String, isField: 
             fieldSetIndex--
         }
 
-        val fieldSetReference = getInstruction<ReferenceInstruction>(fieldSetIndex).reference
+        val fieldSetInstruction = getInstruction(fieldSetIndex)
+
+        // If the instruction is a register MOVE (e.g. move-object/16, move/16),
+        // trace backwards to find where the source register was set.
+        if (fieldSetInstruction is TwoRegisterInstruction &&
+            fieldSetInstruction.opcode in moveOpcodes
+        ) {
+            fieldUsageRegister = fieldSetInstruction.registerB
+            fieldSetIndex = indexOfFirstInstructionReversedOrThrow(fieldSetIndex - 1) {
+                fieldUsageRegister == writeRegister
+            }
+            continue
+        }
+
+        // Some older apps append a constant null instead of reading a context field.
+        if (allowNull && fieldSetInstruction.opcode == Opcode.CONST_4 &&
+            (fieldSetInstruction as NarrowLiteralInstruction)
+                .narrowLiteral == 0
+        ) return fieldSetIndex
+
+        val fieldSetReference = fieldSetInstruction.getReference<Reference>()
 
         if (isField && fieldSetReference is FieldReference ||
             !isField && fieldSetReference is MethodReference
@@ -309,15 +342,16 @@ private fun Method.findInstructionIndexFromToString(fieldName: String, isField: 
             // Object.toString(), String.valueOf(object)
             fieldSetReference.returnType == "Ljava/lang/String;"
         ) {
-            fieldUsageRegister = getInstruction<FiveRegisterInstruction>(fieldSetIndex).registerC
+            // FiveRegister or RegisterRange instruction.
+            fieldUsageRegister = fieldSetInstruction.registersUsed[0]
 
             // Look backwards up the method to find the instruction that sets the register.
             fieldSetIndex = indexOfFirstInstructionReversedOrThrow(fieldSetIndex - 1) {
                 fieldUsageRegister == writeRegister
             }
-            loopCount--
+            checksLeft--
         } else {
-            throw IllegalArgumentException("Unknown reference: $fieldSetReference")
+            throw IllegalArgumentException("Unknown reference or instruction: $fieldSetInstruction")
         }
     }
 
@@ -353,10 +387,13 @@ internal fun setExtensionIsPatchIncluded(patchExtensionClassType: String) {
  *
  * @param fieldName The name of the field to find.  Partial matches are allowed.
  */
-context(ctx: BytecodePatchContext)
+context(_: BytecodePatchContext)
 internal fun Method.findMethodFromToString(fieldName: String): MutableMethod {
     val methodUsageIndex = findInstructionIndexFromToString(fieldName, false)
-    return ctx.navigate(this).to(methodUsageIndex).stop()
+    val reference = getInstruction<ReferenceInstruction>(methodUsageIndex).reference as MethodReference
+    return findMethodOrThrow(reference.definingClass) {
+        MethodUtil.methodSignaturesMatch(this, reference)
+    }
 }
 
 /**
@@ -367,6 +404,15 @@ internal fun Method.findMethodFromToString(fieldName: String): MutableMethod {
 internal fun Method.findFieldFromToString(fieldName: String): FieldReference {
     val methodUsageIndex = findInstructionIndexFromToString(fieldName, true)
     return getInstruction<ReferenceInstruction>(methodUsageIndex).getReference<FieldReference>()!!
+}
+
+/**
+ * Like [findFieldFromToString], but also accepts a constant null passed to StringBuilder.append.
+ * Unexpected instructions still fail instead of silently disabling the field hook.
+ */
+internal fun Method.findFieldFromToStringOrNull(fieldName: String): FieldReference? {
+    val index = findInstructionIndexFromToString(fieldName, true, allowNull = true)
+    return getInstruction(index).getReference<FieldReference>()
 }
 
 /**
@@ -1125,7 +1171,7 @@ fun addStaticFieldToExtension(
     objectClass: String,
     smaliInstructions: String,
     shouldAddConstructor: Boolean = true,
-    // modified by lavinhoque33, 2026-10-05: optional filter for R8-merged classes (YouTube Music 9.40),
+    // optional filter for R8-merged classes (YouTube Music 9.40),
     // where only some constructors create the object the extension needs. Default keeps all constructors.
     constructorFilter: (Method) -> Boolean = { true }
 ): MutableMethod {

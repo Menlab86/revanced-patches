@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-10-21.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -60,7 +61,6 @@ val pipStateHookPatch = bytecodePatch(
     dependsOn(versionCheckPatch)
 
     execute {
-        // modified by lavinhoque33, 2026-10-04
         // YouTube 21.39: PiP entry method signature changed (returns Z); use the V2 fingerprint.
         val pipFingerprint =
             if (is_21_04_or_greater) {

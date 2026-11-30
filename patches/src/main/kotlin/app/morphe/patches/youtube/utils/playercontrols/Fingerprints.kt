@@ -1,11 +1,11 @@
 package app.morphe.patches.youtube.utils.playercontrols
 
+import app.morphe.patcher.util.getReference
 import app.morphe.patches.youtube.utils.resourceid.bottomUiContainerStub
 import app.morphe.patches.youtube.utils.resourceid.controlsLayoutStub
 import app.morphe.patches.youtube.utils.resourceid.fullScreenButton
 import app.morphe.patches.youtube.utils.resourceid.heatseekerViewstub
 import app.morphe.util.fingerprint.legacyFingerprint
-import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstructionReversed
 import app.morphe.util.or
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -92,7 +92,6 @@ internal val motionEventFingerprint = legacyFingerprint(
 /**
  * Up to YouTube 21.13 the "hide controls immediately" branch calls setTranslationY inline.
  * YouTube 21.39 moved that block into a no-arg helper, so fall back to the last such call
- * (modified by lavinhoque33, 2026-10-04).
  */
 internal fun indexOfTranslationInstruction(method: Method): Int {
     val translationIndex = method.indexOfFirstInstructionReversed {

@@ -17,6 +17,7 @@ import java.util.Map;
 import app.morphe.extension.music.patches.lyrics.Lyrics;
 import app.morphe.extension.music.patches.lyrics.LyricsLine;
 import app.morphe.extension.music.patches.lyrics.Word;
+import app.morphe.extension.music.patches.lyrics.TextTrim;
 import app.morphe.extension.shared.utils.Logger;
 
 public final class LyricsFileParser {
@@ -33,7 +34,7 @@ public final class LyricsFileParser {
 
     @Nullable
     public static Lyrics parse(@Nullable String yaml, String providerName,
-            @Nullable String sourceUrl) {
+                               @Nullable String sourceUrl) {
         if (yaml == null || yaml.isEmpty()) {
             return null;
         }
@@ -113,7 +114,7 @@ public final class LyricsFileParser {
                                      @Nullable List<String> creditLines, String yaml,
                                      @Nullable String sourceUrl) {
         return new Lyrics(lines, providerName, synced, null, null, null,
-                creditLines, yaml, "lyricsfile.yaml", sourceUrl);
+                null, creditLines, yaml, "lyricsfile.yaml", sourceUrl, null, null);
     }
 
     @Nullable
@@ -126,6 +127,7 @@ public final class LyricsFileParser {
         String text = textObject instanceof String ? (String) textObject : "";
 
         List<Word> words = new ArrayList<>();
+        boolean wordTimingsUsable = true;
         Object wordsObject = map.get("words");
         if (wordsObject instanceof List) {
             for (Object wordObject : (List<?>) wordsObject) {
@@ -135,6 +137,14 @@ public final class LyricsFileParser {
                 Object wordText = wordMap.get("text");
                 String wordString = wordText instanceof String ? (String) wordText : "";
                 long start = asLong(wordMap.get("start_ms"));
+                // A word with no start of its own has nothing to be lit by, and the ends its
+                // neighbours lend it would be counted off a number that is not a time. The
+                // line keeps its own timing and is sung in one go instead. The text is rebuilt
+                // from the words below, so the words are only given up after that has happened.
+                if (start < 0) {
+                    wordTimingsUsable = false;
+                    break;
+                }
                 long end = asLong(wordMap.get("end_ms"));
                 words.add(new Word(start, end, wordString));
             }
@@ -154,6 +164,10 @@ public final class LyricsFileParser {
                 builder.append(wordText);
             }
             text = builder.toString();
+        }
+
+        if (!wordTimingsUsable) {
+            words.clear();
         }
 
         LrcParser.inferMissingWordEnds(words, 800);
@@ -177,10 +191,6 @@ public final class LyricsFileParser {
             }
         }
         return LyricsLine.NO_TIME;
-    }
-
-    private static final class Cursor {
-        int index;
     }
 
     private static Object readValue(List<String> lines, Cursor cursor, int indent) {
@@ -212,7 +222,7 @@ public final class LyricsFileParser {
                 }
                 sequence.add(readValue(lines, cursor, indent + 2));
             } else {
-                lines.set(cursor.index, " ".repeat(indent + 2) + rest);
+                lines.set(cursor.index, TextTrim.spaces(indent + 2) + rest);
                 sequence.add(readMapping(lines, cursor, indent + 2));
             }
         }
@@ -303,5 +313,9 @@ public final class LyricsFileParser {
             count++;
         }
         return count;
+    }
+
+    private static final class Cursor {
+        int index;
     }
 }

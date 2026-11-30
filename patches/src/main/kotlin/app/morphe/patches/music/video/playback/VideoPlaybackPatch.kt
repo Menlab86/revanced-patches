@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-10-21.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -46,6 +47,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.getReference
 import app.morphe.patches.music.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE_MUSIC
 import app.morphe.patches.music.utils.extension.Constants.VIDEO_PATH
 import app.morphe.patches.music.utils.patch.PatchList.VIDEO_PLAYBACK
@@ -76,10 +78,7 @@ import app.morphe.util.findMethodOrThrow
 import app.morphe.util.findMutableClassOrThrow
 import app.morphe.util.fingerprint.matchOrThrow
 import app.morphe.util.fingerprint.matchOrNull
-import app.morphe.util.fingerprint.methodOrThrow
 import app.morphe.util.fingerprint.mutableClassOrThrow
-import app.morphe.util.fingerprint.originalMethodOrThrow
-import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstruction
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstInstructionReversedOrThrow
@@ -122,7 +121,6 @@ val videoPlaybackPatch = bytecodePatch(
     execute {
         // region patch for default playback speed
 
-        // modified by lavinhoque33, 2026-10-04
         // YouTube Music 9.40 no longer has a method with the string in the bottom sheet fragment class itself;
         // the fragment class (`Lhwo;`) is the return type of `gxx.d(Activity)`, so use it as fallback.
         val playbackSpeedBottomSheetClass =
@@ -149,7 +147,6 @@ val videoPlaybackPatch = bytecodePatch(
             }
         }
 
-        // modified by lavinhoque33, 2026-10-04
         // YouTube Music 9.40 hoisted `const/high16 1.0f` to the top of `huy.t()V`; when the old shape
         // does not match, hook right before the `Labrl;->I(F)V` call, which reads the hoisted register.
         val defaultSpeedMatch = playbackSpeedFingerprint.matchOrNull(playbackSpeedParentFingerprint)
@@ -192,7 +189,6 @@ val videoPlaybackPatch = bytecodePatch(
 
         // region patch for default video quality
 
-        // modified by lavinhoque33, 2026-10-04
         // YouTube Music 9.40 ends the quality list callback with invoke-virtual instead of invoke-interface.
         val videoQualityListMatch = videoQualityListFingerprint.matchOrNull()
             ?: videoQualityListModernFingerprint.matchOrThrow()
@@ -266,11 +262,11 @@ val videoPlaybackPatch = bytecodePatch(
         }
 
         val initialResolutionField =
-            playbackStartParametersToStringFingerprint.originalMethodOrThrow()
+            playbackStartParametersToStringFingerprint.originalMethod
                 .findFieldFromToString(FIXED_RESOLUTION_STRING)
 
         playbackStartParametersConstructorFingerprint
-            .methodOrThrow(playbackStartParametersToStringFingerprint)
+            .match(playbackStartParametersToStringFingerprint.classDef).method
             .apply {
                 val index = indexOfFirstInstructionReversedOrThrow {
                     opcode == Opcode.IPUT_OBJECT &&

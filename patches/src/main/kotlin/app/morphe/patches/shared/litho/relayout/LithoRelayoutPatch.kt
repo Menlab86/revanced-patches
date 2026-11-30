@@ -7,14 +7,13 @@
 
 package app.morphe.patches.shared.litho.relayout
 
-import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -41,25 +40,10 @@ val lithoRelayoutPatch = bytecodePatch(
 
         LithoViewOnMeasureFingerprint.let {
             val (readFlag, clearFlag) = it.instructionMatches.take(2).map { match ->
-                match.instruction.getReference<FieldReference>()!!
+                match.fieldReference
             }
             if (readFlag != clearFlag) {
                 throw PatchException("Unexpected fields, read: $readFlag clear: $clearFlag")
-            }
-
-            // Check the views again when attached again without mounting the texts.
-            mapOf(
-                "onAttachedToWindow" to "onLithoViewAttached",
-                "onDetachedFromWindow" to "onLithoViewDetached"
-            ).forEach { (methodName, hookName) ->
-                Fingerprint(
-                    definingClass = it.classDef.toString(),
-                    name = methodName,
-                    parameters = listOf()
-                ).method.addInstructions(
-                    0,
-                    "invoke-static { p0 }, $EXTENSION_CLASS->$hookName(Landroid/view/View;)V"
-                )
             }
 
             it.classDef.apply {
@@ -86,10 +70,41 @@ val lithoRelayoutPatch = bytecodePatch(
                         )
                     }
                 )
+
+                // Unmounting all content mounts it again with the next layout,
+                // which loads the images again.
+                methods.add(
+                    ImmutableMethod(
+                        type,
+                        "patch_forceRemount",
+                        listOf(),
+                        "V",
+                        AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+                        null,
+                        null,
+                        MutableMethodImplementation(1),
+                    ).toMutable().apply {
+                        addInstructions(
+                            0,
+                            """
+                                invoke-virtual { p0 }, $type->${LithoViewUnmountAllItemsFingerprint.method.name}()V
+                                invoke-virtual { p0 }, $type->requestLayout()V
+                                return-void
+                            """
+                        )
+                    }
+                )
             }
+
+            // Remember the Litho views, so all shown views can be mounted again.
+            it.method.addInstruction(
+                0,
+                "invoke-static/range { p0 .. p0 }, " +
+                        "$EXTENSION_CLASS->onLithoViewMeasured(Landroid/view/View;)V"
+            )
         }
 
-        // Check the texts mounted later, such as texts scrolled into view.
+        // Remember the mounted texts that are laid out again when outdated.
         LithoTextMountFingerprint.let {
             it.method.apply {
                 val textIndex = it.instructionMatches.last().index

@@ -4,6 +4,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3663
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavinhoque33, 2026-10-13.
  */
 
 package app.morphe.extension.shared.spoof.potoken;
@@ -101,7 +103,8 @@ public final class BotGuardManager {
      */
     @Nullable
     public static synchronized String getChallengeData() {
-        if (isChallengeDataNotExpired()) {
+        if (Utils.isNotEmpty(challengeData)
+                && SystemClock.elapsedRealtime() - challengeFetchedTime < CHALLENGE_DATA_EXPIRATION_MS) {
             return challengeData;
         }
         // Previously fetched data is expired and must not be used,
@@ -281,11 +284,6 @@ public final class BotGuardManager {
         }
 
         return null;
-    }
-
-    private static boolean isChallengeDataNotExpired() {
-        return Utils.isNotEmpty(challengeData) && SystemClock.elapsedRealtime()
-                - challengeFetchedTime < CHALLENGE_DATA_EXPIRATION_MS;
     }
 
     /**

@@ -18,6 +18,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -34,10 +35,63 @@ import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.EngagementPanel;
 import app.morphe.extension.youtube.shared.NavigationBar;
 import app.morphe.extension.youtube.shared.NavigationBar.NavigationButton;
+import app.morphe.extension.youtube.shared.PlayerType;
 import app.morphe.extension.youtube.shared.RootView;
+import app.morphe.extension.youtube.utils.ExtendedUtils;
 
 @SuppressWarnings({"deprecation", "unused", "FieldCanBeLocal"})
 public final class FeedComponentsFilter extends Filter {
+    /**
+     * Browse id of the community page of a channel, which shows only community posts.
+     */
+    private static final String COMMUNITY_PAGE_BROWSE_ID = "FEcommunity_page";
+
+    /**
+     * Browse id of the page that is shown, or empty for the search feed.
+     */
+    private static volatile String browseId = "";
+
+    /**
+     * Injection point.
+     */
+    public static void setBrowseId(@Nullable String id) {
+        browseId = id == null ? "" : id;
+    }
+
+    /**
+     * Injection point.
+     * <p>
+     * The search feed is not a browse page.
+     */
+    public static void clearBrowseId() {
+        browseId = "";
+    }
+
+    /**
+     * Browse id of the Movies page of the Explore menu.
+     */
+    private static final String MOVIES_PAGE_BROWSE_ID = "FEstorefront";
+
+    /**
+     * Pages of the Explore menu, other than the pages ending with {@link #EXPLORE_PAGE_BROWSE_ID_SUFFIX},
+     * such as Podcasts. Music, Live, Gaming, Sports, News, Fashion &amp; beauty and Learning are
+     * channels of YouTube.
+     */
+    private static final Set<String> EXPLORE_PAGE_BROWSE_IDS = Set.of(
+            MOVIES_PAGE_BROWSE_ID,
+            "FEchannel_memberships",
+            "FEhype_leaderboard",
+            "UC-9-kyTW8ZkZNDHQJ6FgpwQ",
+            "UC4R8DWoMoI7CAwX8_LjQHig",
+            "UCOpNcN46UbXVtpKMrmU4Abg",
+            "UCEgdi0XIXXZ-qJOFPf4JSKw",
+            "UCYfdidRxbB8Qhf0Nx7ioOYw",
+            "UCrpQ4p1Ql_hG8rKXIKM1MOQ",
+            "UCtFRv9O2AHqOZjjynzrv-xg"
+    );
+
+    private static final String EXPLORE_PAGE_BROWSE_ID_SUFFIX = "_destination";
+
     private final String BROWSE_ID_CLIP = "FEclips";
     private final String BROWSE_ID_COURSES = "FEcourses_destination";
     private final String BROWSE_ID_HISTORY = "FEhistory";
@@ -60,8 +114,13 @@ public final class FeedComponentsFilter extends Filter {
     private final ByteArrayFilterGroup channelProfileSubscribeButtonBuffer;
     private final ByteArrayFilterGroup buttonComponentBuffer;
     private final StringFilterGroup carouselShelves;
+    private final StringFilterGroup forYouShelf;
+    private final StringFilterGroup playables;
     private final StringFilterGroup chipBar;
     private final StringFilterGroup chipsShelf;
+    private final StringFilterGroup compactChannel;
+    private final StringFilterGroup compactChannelMusicBanner;
+    private final ByteArrayFilterGroup youtubeMusicChannelLink;
     private final StringFilterGroup communityPosts;
     private final StringFilterGroup expandableCard;
     private final ByteArrayFilterGroup productCardBuffer;
@@ -71,7 +130,10 @@ public final class FeedComponentsFilter extends Filter {
     private final ByteArrayFilterGroup movieShelfBuffer;
     private final StringFilterGroup inviteToMessageCard;
     private final ByteArrayFilterGroup inviteToMessageCardBuffer;
+    private final StringFilterGroup liveStream;
+    private final ByteArrayFilterGroup liveStreamBuffer;
     private final StringFilterGroup videoLabels;
+    private final StringFilterGroup videoMetadataLabels;
     private final ByteArrayFilterGroupList videoLabelsGroupList = new ByteArrayFilterGroupList();
     private final StringFilterGroup videoRecommendationLabels;
 
@@ -126,6 +188,7 @@ public final class FeedComponentsFilter extends Filter {
 
         communityPosts = new StringFilterGroup(
                 null,
+                "communities_entrypoint.e",
                 "images_post_responsive",
                 "images_post_root",
                 "images_post_slim",
@@ -183,6 +246,20 @@ public final class FeedComponentsFilter extends Filter {
                 "connections_inbox_zero_state"
         );
 
+        // Feed and search result items.
+        liveStream = new StringFilterGroup(
+                Settings.HIDE_LIVE_STREAMS,
+                "video_lockup_with_attachment.e"
+        );
+
+        // Icon of the 'LIVE' thumbnail badge. Only videos that are live now have it,
+        // past streams ('Streamed 2 months ago') do not.
+        liveStreamBuffer = new ByteArrayFilterGroup(
+                null,
+                "yt_outline_live_black",
+                "yt_outline_experimental_live_black"
+        );
+
         addIdentifierCallbacks(
                 chipsShelf,
                 communityPosts,
@@ -190,7 +267,8 @@ public final class FeedComponentsFilter extends Filter {
                 feedSearchBar,
                 movieShelfIdentifier,
                 ticketShelfIdentifier,
-                inviteToMessageCard
+                inviteToMessageCard,
+                liveStream
         );
 
         // Paths.
@@ -214,9 +292,21 @@ public final class FeedComponentsFilter extends Filter {
                 "button.e"
         );
 
-        final StringFilterGroup compactChannelCommunityButton = new StringFilterGroup(
-                Settings.HIDE_COMMUNITY_BUTTON,
-                "compact_channel$FEcommunity"
+        compactChannel = new StringFilterGroup(
+                Settings.HIDE_CHANNEL_BUTTONS,
+                "compact_channel.e"
+        );
+
+        // With some device layouts, such as Automotive, the YouTube Music button of a channel
+        // in the search results is a banner below the channel instead of a button of the channel.
+        compactChannelMusicBanner = new StringFilterGroup(
+                Settings.HIDE_CHANNEL_BUTTONS,
+                "button_banner.e"
+        );
+
+        youtubeMusicChannelLink = new ByteArrayFilterGroup(
+                null,
+                "vnd.youtube.music://music.youtube.com/channel/"
         );
 
         final StringFilterGroup membersShelf = new StringFilterGroup(
@@ -257,9 +347,9 @@ public final class FeedComponentsFilter extends Filter {
 
         // It appears YouTube no longer uses this keyword.
         // Just in case, I won't remove this filter until 2025.
-        final StringFilterGroup forYouShelf = new StringFilterGroup(
-                Settings.HIDE_CAROUSEL_SHELF_HOME,
-                "mixed_content_shelf"
+        forYouShelf = new StringFilterGroup(
+                null,
+                "mixed_content_shelf.e"
         );
 
         final StringFilterGroup imageShelf = new StringFilterGroup(
@@ -286,10 +376,10 @@ public final class FeedComponentsFilter extends Filter {
                 "set_reminder_button"
         );
 
-        final StringFilterGroup playables = new StringFilterGroup(
+        playables = new StringFilterGroup(
                 Settings.HIDE_PLAYABLES,
-                "horizontal_gaming_shelf",
-                "mini_game_card."
+                "horizontal_gaming_shelf.e",
+                "mini_game_card.e"
         );
 
         final StringFilterGroup subscribedChannelsBar = new StringFilterGroup(
@@ -316,6 +406,12 @@ public final class FeedComponentsFilter extends Filter {
                 null,
                 "|badge.e"
         );
+        // Labels such as 'Auto-dubbed' or 'Hyped' in the metadata of the feed cards of a newer A/B test.
+        videoMetadataLabels = new StringFilterGroup(
+                null,
+                "content_metadata.e"
+        );
+
         videoLabelsGroupList.addAll(
                 new ByteArrayFilterGroup(
                         Settings.HIDE_AUTO_DUBBED_LABEL,
@@ -333,6 +429,8 @@ public final class FeedComponentsFilter extends Filter {
                 null,
                 "horizontal_video_shelf.",
                 "horizontal_shelf.",
+                // Newer shelves with a header and a row of items.
+                "horizontal_shelf_slots.e",
                 "horizontal_shelf_inline.",
                 "horizontal_tile_shelf."
         );
@@ -350,7 +448,7 @@ public final class FeedComponentsFilter extends Filter {
 
         playablesBuffer = new ByteArrayFilterGroup(
                 Settings.HIDE_PLAYABLES,
-                "mini_game"
+                "FEmini_app_destination"
         );
 
         ticketShelfBuffer = new ByteArrayFilterGroup(
@@ -368,7 +466,8 @@ public final class FeedComponentsFilter extends Filter {
                 carouselShelves,
                 channelProfileSubscribeButton,
                 chipBar,
-                compactChannelCommunityButton,
+                compactChannel,
+                compactChannelMusicBanner,
                 expandableCard,
                 forYouShelf,
                 imageShelf,
@@ -384,6 +483,7 @@ public final class FeedComponentsFilter extends Filter {
                 surveys,
                 ticketShelfPath,
                 videoLabels,
+                videoMetadataLabels,
                 videoRecommendationLabels
         );
     }
@@ -467,6 +567,20 @@ public final class FeedComponentsFilter extends Filter {
             return hideSearch;
         }
 
+        final String currentBrowseId = browseId;
+        // The fragment endpoint is updated before its shelves are filtered. The selected
+        // navigation button and RootView browse id can still belong to the previous tab,
+        // especially with the additional Watch later tab. Preserve Library shelves on first open.
+        if (StringUtils.equalsAny(currentBrowseId, BROWSE_ID_LIBRARY, BROWSE_ID_LIBRARY_PLAYLIST)) {
+            return false;
+        }
+        // The pages of the Explore menu show their videos in horizontal shelves, so hiding the shelves
+        // left them empty (https://github.com/MorpheApp/morphe-patches/issues/1362).
+        if (EXPLORE_PAGE_BROWSE_IDS.contains(currentBrowseId)
+                || currentBrowseId.endsWith(EXPLORE_PAGE_BROWSE_ID_SUFFIX)) {
+            return false;
+        }
+
         NavigationButton selectedNavButton = NavigationButton.getSelectedNavigationButton();
         // Unknown tab, treat the same as home.
         if (selectedNavButton == null) {
@@ -523,6 +637,17 @@ public final class FeedComponentsFilter extends Filter {
                 button.getMatchedIndex() + button.getMatchedLength()).isFiltered();
     }
 
+    /**
+     * Only the root lockup holds the whole item buffer. Its nested components share
+     * a common icon list that also contains the LIVE badge, so checking them would
+     * cause false positives.
+     *
+     * @return If the path is the root of a feed item: {@code identifier|hash|CellType|}.
+     */
+    private static boolean isLockupRoot(CharSequence path) {
+        return StringUtils.endsWith(path, "|CellType|");
+    }
+
     @Override
     public boolean isFiltered(String path, String accessibility, String allValue, byte[] buffer,
                               StringFilterGroup matchedGroup, FilterContentType contentType, int contentIndex) {
@@ -538,20 +663,36 @@ public final class FeedComponentsFilter extends Filter {
             return NavigationButton.getSelectedNavigationButton() != NavigationButton.LIBRARY;
         }
 
+        if (matchedGroup == compactChannel) {
+            return StringUtils.contains(path, "button.e");
+        }
+
+        if (matchedGroup == compactChannelMusicBanner) {
+            return youtubeMusicChannelLink.check(buffer).isFiltered();
+        }
+
         if (matchedGroup == communityPosts) {
-            // Channel Pages (Deep navigation logic)
-            // When back button is visible, we are likely on a channel page.
-            // Exclude Player and Search to ensure we don't accidentally hide Related/Search items with this setting.
-            if (RootView.isBackButtonVisible()
-                    && !RootView.isSearchBarActive()
-                    && !RootView.isPlayerActive()) {
+            // This fork also lets users hide posts on channel pages explicitly.
+            if (!PlayerType.getCurrent().isMaximizedOrFullscreen()
+                    && browseId.startsWith("UC")) {
+                return Settings.HIDE_COMMUNITY_POSTS_CHANNEL.get();
+            }
+
+            // YouTube now also shows community posts on a dedicated community page for channels,
+            // and hiding its posts prevents any posts from loading (the page shows a loading
+            // spinner forever) (https://github.com/MorpheApp/morphe-patches/issues/4101).
+            // The page is found by its browse id, as the back button it is navigated with is also
+            // visible on other pages, such as the search results, and on the page below the watch page.
+            // The watch page, with its related videos, comments and other panels, covers the page
+            // below it, also when the video is opened from the community page
+            // (https://github.com/MorpheApp/morphe-patches/issues/4170).
+            if (COMMUNITY_PAGE_BROWSE_ID.equals(browseId) && !PlayerType.getCurrent().isMaximizedOrFullscreen()) {
+                // Keep this fork's explicit channel override; the default leaves the page usable.
                 return Settings.HIDE_COMMUNITY_POSTS_CHANNEL.get();
             }
 
             // Subscriptions Feed
             NavigationButton navButton = NavigationButton.getSelectedNavigationButton();
-            String browseId = RootView.getBrowseId();
-
             boolean isSubscriptions = (navButton == NavigationButton.SUBSCRIPTIONS)
                     || BROWSE_ID_SUBSCRIPTION.equals(browseId);
 
@@ -579,11 +720,18 @@ public final class FeedComponentsFilter extends Filter {
             };
         }
 
-        if (matchedGroup == carouselShelves) {
+        if (matchedGroup == playables) {
+            return !("FEmini_app_destination".equals(browseId));
+        }
+
+        // Both shelf types need the page exemptions in hideShelves().
+        if (matchedGroup == carouselShelves || matchedGroup == forYouShelf) {
             if (contentIndex == 0) {
                 return playablesBuffer.check(buffer).isFiltered()
                         || ticketShelfBuffer.check(buffer).isFiltered()
-                        || movieShelfBuffer.check(buffer).isFiltered()
+                        // The movies of the Movies page are its content.
+                        || (!MOVIES_PAGE_BROWSE_ID.equals(browseId)
+                        && movieShelfBuffer.check(buffer).isFiltered())
                         || (!carouselShelfExceptions.matches(path) && hideShelves());
             }
             return false;
@@ -603,8 +751,20 @@ public final class FeedComponentsFilter extends Filter {
             return NavigationButton.getSelectedNavigationButton() == NavigationButton.NOTIFICATIONS;
         }
 
+        if (matchedGroup == liveStream) {
+            // Only check the whole lockup. The buffers of its nested components include
+            // a shared list of icon names that also has the 'LIVE' badge icon.
+            return isLockupRoot(path) && liveStreamBuffer.check(buffer).isFiltered();
+        }
+
         if (matchedGroup == videoLabels) {
-            return videoLabelsGroupList.check(buffer).isFiltered();
+            return ExtendedUtils.IS_20_31_OR_GREATER && videoLabelsGroupList.check(buffer).isFiltered();
+        }
+
+        if (matchedGroup == videoMetadataLabels) {
+            // Only the label itself, and not a larger part of the metadata that contains a label.
+            return new BufferAsciiStrings(buffer).getStrings().startsWith("badge.e")
+                    && videoLabelsGroupList.check(buffer).isFiltered();
         }
 
         if (matchedGroup == videoRecommendationLabels) {
@@ -698,13 +858,15 @@ public final class FeedComponentsFilter extends Filter {
                         // The header keeps the space of the subscribe button if it's removed,
                         // so it's hidden by the Litho filter.
                         hasHiddenSubscribeButton = Settings.HIDE_SUBSCRIBE_BUTTON_IN_CHANNEL_PAGE.get();
-                    } else if (ProtoNode.field(fields, BUTTON_VIEW_MODEL_FIELD) == null) {
-                        continue;
-                    } else if (isPageHeaderButtonHidden(fields)) {
-                        button.remove();
-                        modified = true;
                     } else {
-                        visibleButtons++;
+                        if (ProtoNode.field(fields, BUTTON_VIEW_MODEL_FIELD) != null) {
+                            if (isPageHeaderButtonHidden(fields)) {
+                                button.remove();
+                                modified = true;
+                            } else {
+                                visibleButtons++;
+                            }
+                        }
                     }
                 }
 

@@ -3,6 +3,7 @@ package app.morphe.patches.youtube.shorts.components
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.literal
+import app.morphe.patcher.util.getReference
 import app.morphe.patches.youtube.utils.resourceid.reelDynRemix
 import app.morphe.patches.youtube.utils.resourceid.reelDynShare
 import app.morphe.patches.youtube.utils.resourceid.reelFeedbackLike
@@ -14,7 +15,6 @@ import app.morphe.patches.youtube.utils.resourceid.reelRightDislikeIcon
 import app.morphe.patches.youtube.utils.resourceid.reelRightLikeIcon
 import app.morphe.patches.youtube.utils.resourceid.rightComment
 import app.morphe.util.fingerprint.legacyFingerprint
-import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstruction
 import app.morphe.util.or
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -77,7 +77,6 @@ internal val liveHeaderElementsContainerFingerprint = legacyFingerprint(
     },
 )
 
-// modified by lavinhoque33, 2026-10-04
 // YouTube 21.39 inlined the live header `c(ViewGroup, renderer)` method into LiveHeaderController.t(Z)V,
 // which also contains unrelated addView calls. Search for addView only after the
 // "Header renderer is null" string (the elements container is filled right after that check).
@@ -91,7 +90,6 @@ fun indexOfAddLiveHeaderElementsContainerInstruction(method: Method): Int {
     }
 }
 
-// modified by lavinhoque33, 2026-10-04
 // YouTube 21.39: the "Header container is null" string is gone and the method is now t(Z)V.
 internal val liveHeaderElementsContainerFingerprint2139 = legacyFingerprint(
     name = "liveHeaderElementsContainerFingerprint2139",

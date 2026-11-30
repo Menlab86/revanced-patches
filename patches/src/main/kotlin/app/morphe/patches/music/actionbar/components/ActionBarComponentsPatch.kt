@@ -10,6 +10,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavinhoque33, 2026-10-21.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -50,6 +51,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.getFreeRegisterProvider
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -83,10 +86,7 @@ import app.morphe.util.Utils.printWarn
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.findFieldFromToString
 import app.morphe.util.fingerprint.injectLiteralInstructionBooleanCall
-import app.morphe.util.fingerprint.matchOrThrow
 import app.morphe.util.fingerprint.methodOrThrow
-import app.morphe.util.getFreeRegisterProvider
-import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstruction
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import app.morphe.util.indexOfFirstInstructionReversed
@@ -134,32 +134,38 @@ val actionBarComponentsPatch = bytecodePatch(
             addLithoFilter(FILTER_CLASS_DESCRIPTOR)
             hookSpannableString(ACTIONBAR_CLASS_DESCRIPTOR, "onLithoTextLoaded")
 
-            commandResolverFingerprint.methodOrThrow().addInstruction(
+            commandResolverFingerprint.method.addInstruction(
                 0,
                 "invoke-static {p2}, $ACTIONBAR_CLASS_DESCRIPTOR->inAppDownloadButtonOnClick(Ljava/util/Map;)Z"
             )
 
-            offlineVideoEndpointFingerprint.methodOrThrow().addInstructionsWithLabels(
-                0, """
-                    invoke-static {p2}, $ACTIONBAR_CLASS_DESCRIPTOR->inAppDownloadButtonOnClick(Ljava/util/Map;)Z
-                    move-result v0
-                    if-eqz v0, :ignore
-                    return-void
-                    :ignore
-                    nop
+            offlineVideoEndpointFingerprint.let {
+                val (_, downloadCall) = it.instructionMatches
+                val videoIdRegister = (downloadCall.instruction as FiveRegisterInstruction).registerD
+                // Reuse the ID YTM resolved for its single-video download action.
+                // v1 is unused by the download call, which is followed by return-void.
+                it.method.addInstructionsAtControlFlowLabel(
+                    downloadCall.index,
                     """
-            )
+                        invoke-static/range { v$videoIdRegister .. v$videoIdRegister }, $ACTIONBAR_CLASS_DESCRIPTOR->offlineVideoEndpointOnClick(Ljava/lang/String;)Z
+                        move-result v1
+                        if-eqz v1, :show_native_downloader
+                        return-void
+                        :show_native_downloader
+                        nop
+                    """
+                )
+            }
 
             var lazyCallbackClassType: String? = null
             var lazyCallbackElementType: String? = null
             var lazyCallbackElementField: FieldReference? = null
 
             ComponentListFingerprint.method.apply {
-                val conversionContextMatch = conversionContextFingerprintToString2.matchOrThrow()
+                val conversionContextMatch = conversionContextFingerprintToString2.match()
                 val conversionContextMethod = conversionContextMatch.method
                 val identifierReference =
                     conversionContextMethod.findFieldFromToString("identifierProperty=")
-                // modified by lavinhoque33, 2026-10-04
                 // YouTube Music 9.40 inlined the identifier getter (callers read the public field directly),
                 // so fall back to reading the field, as the YouTube hook does.
                 val identifierGetterName = conversionContextMatch.originalClassDef.methods
@@ -227,7 +233,6 @@ val actionBarComponentsPatch = bytecodePatch(
                         (getInstruction<ReferenceInstruction>(typedLazyCallbackIndex).reference as TypeReference).type
                     lazyCallbackElementType = elementType
                 } else {
-                    // modified by lavinhoque33, 2026-10-04
                     // YouTube Music 9.40: R8 merged the lazy callback into a shared synthetic lambda class
                     // (`adwo`) whose fields are all Object-typed. Use the constructor called right after
                     // the new-instance and take the field it stores the element parameter into.
@@ -329,7 +334,6 @@ val actionBarComponentsPatch = bytecodePatch(
                 addLithoContainerInterface(it.classDef, field)
             }
 
-            // modified by lavinhoque33, 2026-10-04
             // On 9.15 this helper is the same class as the lazy callback (`wev`). On 9.40 it is the merged
             // lambda `adwo` (one method per variant, switch on a field), so this fingerprint no longer
             // matches; the lazy-callback fallback above already exposes its element field.
@@ -354,7 +358,7 @@ val actionBarComponentsPatch = bytecodePatch(
             // callback. Expose that captured element so the list hook can remove the whole cell.
             lazyCallbackClassType?.let { callbackClassType ->
                 val callbackClass = mutableClassDefBy(callbackClassType)
-                // modified by lavinhoque33, 2026-10-04: 9.40 element field comes from the constructor (see above).
+                // 9.40 element field comes from the constructor (see above).
                 val elementField = lazyCallbackElementField ?: callbackClass.fields.single {
                     it.type == checkNotNull(lazyCallbackElementType)
                 }
@@ -382,7 +386,7 @@ val actionBarComponentsPatch = bytecodePatch(
         }
 
         if (!is_7_25_or_greater) {
-            actionBarComponentFingerprint.matchOrThrow().let {
+            actionBarComponentFingerprint.let {
                 it.method.apply {
                     // hook download button
                     val addViewIndex = indexOfFirstInstructionOrThrow {
@@ -471,7 +475,7 @@ val actionBarComponentsPatch = bytecodePatch(
         }
 
         if (likeDislikeContainer != -1L) {
-            likeDislikeContainerFingerprint.methodOrThrow().apply {
+            likeDislikeContainerFingerprint.method.apply {
                 val literalIndex = indexOfFirstLiteralInstructionOrThrow(likeDislikeContainer)
                 val findViewByIdIndex = indexOfFirstInstructionOrThrow(literalIndex) {
                     val reference = getReference<MethodReference>()
@@ -492,10 +496,9 @@ val actionBarComponentsPatch = bytecodePatch(
         }
 
         val (abstractClass, lottieAnimationUrlMethodName) =
-            with (lottieAnimationViewTagFingerprint.methodOrThrow()) {
+            with (lottieAnimationViewTagFingerprint.method) {
                 val literalIndex =
                     indexOfFirstLiteralInstructionOrThrow(elementsLottieAnimationViewTagId)
-                // modified by lavinhoque33, 2026-10-04
                 // YouTube Music 9.40 hoists the tag id constant above the URL getter, and the getter is an
                 // invoke-interface/range. Fall back to the getter right before the first getTag(I) call.
                 val legacyLottieAnimationUrlIndex =

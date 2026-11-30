@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 §7(b) and §7(c) terms that apply to Morphe contributions.
+ *
+ * Modified by lavinhoque33, 2026-10-21.
  */
 
 package app.morphe.patches.youtube.interaction.reload
@@ -31,7 +33,6 @@ internal object MiniAppOpenYtContentCommandEndpointFingerprint : Fingerprint(
     )
 )
 
-// modified by lavinhoque33, 2026-10-04
 // YouTube 21.39: the endpoint handler became a synthetic bridge `b(Request, Map)V` and the
 // dismiss player call moved to the end: `iget-boolean; if-eqz; iget-object; invoke-interface;
 // move-result-object; check-cast; invoke-virtual {}, dismissPlayer()V`.

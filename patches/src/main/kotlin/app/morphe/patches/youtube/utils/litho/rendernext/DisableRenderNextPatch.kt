@@ -10,13 +10,14 @@ package app.morphe.patches.youtube.utils.litho.rendernext
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.returnEarly
 import app.morphe.patches.youtube.utils.compatibility.Constants.YOUTUBE_PACKAGE_NAME
 import app.morphe.patches.youtube.utils.playservice.is_20_29_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_20_47_or_greater
 import app.morphe.patches.youtube.utils.playservice.is_21_30_or_greater
+import app.morphe.patches.youtube.utils.playservice.is_21_35_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
 import app.morphe.util.insertLiteralOverride
-import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 
 /**
@@ -38,12 +39,12 @@ val disableRenderNextPatch = bytecodePatch(
             RenderNextPresentContextFeatureFlagFingerprint
         } else {
             RenderNextFeatureFlagFingerprint
-        }).let {
+        }).matchOrNull()?.let {
             it.method.insertLiteralOverride(
                 it.instructionMatches.first().index,
                 false
             )
-        }
+        } ?: return@execute
 
         // Do not present elements with RenderNext, even if the server enables it.
         // An element is RenderNext if the enablement check of its proto
@@ -52,7 +53,7 @@ val disableRenderNextPatch = bytecodePatch(
         enablementCheckMethod.returnEarly(false)
 
         val configRenderNextField = getRenderNextConfigFieldFingerprint(enablementCheckMethod)
-            .instructionMatches.first().getFieldAccessed()
+            .instructionMatches.first().fieldReference
 
         // Every read of the config field decides if an element is RenderNext.
         getRenderNextConfigFieldReadFingerprint(configRenderNextField).matchAll().forEach {
@@ -70,6 +71,17 @@ val disableRenderNextPatch = bytecodePatch(
         if (is_20_29_or_greater) {
             // Do not convert Litho components to RenderNext.
             RenderNextTemplateCheckFingerprint.method.returnEarly(false)
+        }
+
+        if (is_21_35_or_greater) {
+            // Do not open the Home with the page fragment, which renders the whole page with RenderNext
+            // if the server sends it as an element. The Home is opened with the browse fragment instead.
+            PageFragmentRouteFingerprint.let {
+                it.method.insertLiteralOverride(
+                    it.instructionMatches[1].index,
+                    false
+                )
+            }
         }
 
         if (is_20_47_or_greater) {
