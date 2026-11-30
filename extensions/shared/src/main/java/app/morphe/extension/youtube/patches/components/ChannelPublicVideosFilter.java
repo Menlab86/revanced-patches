@@ -43,12 +43,18 @@ public final class ChannelPublicVideosFilter extends Filter {
     private static final int MAX_ATTEMPTS = 6;
     private static final long ATTEMPT_DELAY_MS = 300;
 
-    /** The full Public chip token, exactly as the chip sends it. */
-    private static final String PUBLIC_FILTER = "EhsKGQoFkhkCCAIKBxoFCgOCAQAKBxoFCgPqAQA%3D";
-    /** formData oneof field holding the list of filtered browse params. */
-    private static final int FILTERED_BROWSE_PARAMS_FIELD = 0x14bce62a;
+    /**
+     * Form data YouTube sends when the Public chip is selected, captured from the app:
+     * filteredBrowseParams { 1: (Public token payload), 2: 4 }.
+     */
+    private static final String PUBLIC_FORM_DATA_HEX =
+            "b28ccd91091f0a1b0a190a0592190208020a071a050a038201000a071a050a03ea01001004";
     /** Channel tab params field 2 = "videos". */
     private static final byte[] VIDEOS_TAB_MARKER = {0x12, 0x06, 'v', 'i', 'd', 'e', 'o', 's'};
+    /** Base64 of the start of the Videos tab params, as embedded inside a tab continuation. */
+    private static final String VIDEOS_TAB_PARAMS_BASE64 = "EgZ2aWRlb3";
+    /** Tab-switch continuations are short; "load more" ones are much longer. */
+    private static final int MAX_TAB_CONTINUATION_LENGTH = 400;
 
     private static String lastBrowseId = "";
     private static long lastSeenMs;
@@ -87,28 +93,24 @@ public final class ChannelPublicVideosFilter extends Filter {
                                                   @Nullable String continuation, @Nullable Object formData) {
         try {
             final int formDataSize = serializedSize(formData);
+            final String formDataHex = formDataSize > 0 ? toHex(serialized(formData)) : "";
             Logger.printDebug(() -> "Browse request: browseId=" + browseId + " params=" + params
-                    + " continuation=" + (continuation == null ? "null" : continuation.length() + " chars")
-                    + " formData=" + (formData == null ? "null" : formDataSize + " bytes"));
-            if (formDataSize != 0) return null; // A filter is already set (or unreadable).
+                    + " continuation=" + (continuation == null ? "null"
+                    : continuation.length() < 700 ? continuation : continuation.length() + " chars")
+                    + " formData=" + (formData == null ? "null" : formDataSize + " bytes " + formDataHex));
+            if (formDataSize != 0) return null; // A filter is already set, or a filter was turned off.
             if (!Settings.CHANNEL_VIDEOS_DEFAULT_PUBLIC.get()) return null;
-            if (browseId == null || !browseId.startsWith("UC")) return null;
-            if (continuation != null && !continuation.isEmpty()) return null; // Next pages keep their filter.
-            if (params == null || params.isEmpty() || !isVideosTab(params)) return null;
 
-            byte[] token = PUBLIC_FILTER.getBytes(StandardCharsets.UTF_8);
-            ByteArrayOutputStream filterList = new ByteArrayOutputStream();
-            writeTag(filterList, 1, 2);
-            writeVarint(filterList, token.length);
-            filterList.write(token, 0, token.length);
+            final boolean hasContinuation = continuation != null && !continuation.isEmpty();
+            final boolean videosTab = hasContinuation
+                    // Switching to the Videos tab: a short continuation carrying the channel and tab params.
+                    ? isVideosTabContinuation(continuation)
+                    // Opening the Videos tab directly (e.g. a /videos link).
+                    : browseId != null && browseId.startsWith("UC") && params != null && isVideosTab(params);
+            if (!videosTab) return null;
 
-            ByteArrayOutputStream publicFormData = new ByteArrayOutputStream();
-            writeTag(publicFormData, FILTERED_BROWSE_PARAMS_FIELD, 2);
-            writeVarint(publicFormData, filterList.size());
-            filterList.writeTo(publicFormData);
-
-            Logger.printDebug(() -> "Requesting public videos for " + browseId);
-            return publicFormData.toByteArray();
+            Logger.printDebug(() -> "Requesting public videos");
+            return fromHex(PUBLIC_FORM_DATA_HEX);
         } catch (Exception ex) {
             Logger.printException(() -> "getChannelVideosFormData failure", ex);
             return null;
@@ -126,6 +128,45 @@ public final class ChannelPublicVideosFilter extends Filter {
         } catch (Exception ex) {
             return -1;
         }
+    }
+
+    @Nullable
+    private static byte[] serialized(@Nullable Object message) {
+        if (message == null) return null;
+        try {
+            Object bytes = message.getClass().getMethod("toByteArray").invoke(message);
+            return bytes instanceof byte[] array ? array : null;
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private static String toHex(@Nullable byte[] bytes) {
+        if (bytes == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (byte b : bytes) sb.append(String.format("%02x", b));
+        return sb.toString();
+    }
+
+    private static boolean isVideosTabContinuation(String continuation) {
+        if (continuation.length() > MAX_TAB_CONTINUATION_LENGTH) return false;
+        try {
+            String decoded = new String(
+                    Base64.decode(continuation.replace("%3D", "="), Base64.URL_SAFE),
+                    StandardCharsets.ISO_8859_1);
+            // Decoded, the continuation holds the channel id (UC...) and the tab params as text.
+            return decoded.contains("UC") && decoded.contains(VIDEOS_TAB_PARAMS_BASE64);
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    private static byte[] fromHex(String hex) {
+        byte[] out = new byte[hex.length() / 2];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = (byte) Integer.parseInt(hex.substring(i * 2, i * 2 + 2), 16);
+        }
+        return out;
     }
 
     private static boolean isVideosTab(String params) {
