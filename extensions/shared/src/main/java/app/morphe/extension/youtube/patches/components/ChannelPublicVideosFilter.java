@@ -2,16 +2,26 @@ package app.morphe.extension.youtube.patches.components;
 
 import android.app.Activity;
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Rect;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.PixelCopy;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 
 import android.util.Base64;
 
 import androidx.annotation.Nullable;
 
 import java.io.ByteArrayOutputStream;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.nio.charset.StandardCharsets;
 
 import app.morphe.extension.shared.patches.components.Filter;
@@ -22,13 +32,15 @@ import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.RootView;
 
 /**
- * Selects YouTube's own "Public" chip on a channel's Videos tab once per visit,
- * so the tab opens on public videos. Members only can still be picked, and tapping
- * Public again shows everything.
+ * Makes a channel's Videos tab open on YouTube's "Public" filter; tapping Public again shows everything.
  * <p>
- * The chips don't expose a selected state, so selection is read from how they are drawn:
- * a selected chip is filled in the opposite color. Public is only tapped while it looks
- * the same as "Members only", i.e. neither is selected.
+ * The server only applies the filter when the filtered section is reloaded, never on the first
+ * load, so the Public chip is selected once the tab shows. Tab refreshes that would drop the filter
+ * get it added back. Once the user taps Public or Members only themselves, their choice is kept
+ * for that channel visit.
+ * <p>
+ * The chips don't expose a selected state, so selection is read from the screen: a selected chip
+ * is filled in the opposite color.
  */
 @SuppressWarnings("unused")
 public final class ChannelPublicVideosFilter extends Filter {
@@ -49,6 +61,8 @@ public final class ChannelPublicVideosFilter extends Filter {
      */
     private static final String PUBLIC_FORM_DATA_HEX =
             "b28ccd91091f0a1b0a190a0592190208020a071a050a038201000a071a050a03ea01001004";
+    /** Form data YouTube sends with no filter chip selected (filteredBrowseParams { 2: 4 }). */
+    private static final String NO_FILTER_FORM_DATA_HEX = "b28ccd9109021004";
     /** Channel tab params field 2 = "videos". */
     private static final byte[] VIDEOS_TAB_MARKER = {0x12, 0x06, 'v', 'i', 'd', 'e', 'o', 's'};
     /** Base64 of the start of the Videos tab params, as embedded inside a tab continuation. */
@@ -58,7 +72,13 @@ public final class ChannelPublicVideosFilter extends Filter {
 
     private static String lastBrowseId = "";
     private static long lastSeenMs;
-    private static boolean appliedThisVisit;
+    private static long lastTapMs;
+
+    /** Channel where the user touched a filter chip themselves; their choice wins for that visit. */
+    private static volatile String userChoiceBrowseId = "";
+
+    private static final Map<Window, Boolean> watchedWindows =
+            Collections.synchronizedMap(new WeakHashMap<>());
 
     public ChannelPublicVideosFilter() {
         addPathCallbacks(
@@ -98,10 +118,23 @@ public final class ChannelPublicVideosFilter extends Filter {
                     + " continuation=" + (continuation == null ? "null"
                     : continuation.length() < 700 ? continuation : continuation.length() + " chars")
                     + " formData=" + (formData == null ? "null" : formDataSize + " bytes " + formDataHex));
-            if (formDataSize != 0) return null; // A filter is already set, or a filter was turned off.
             if (!Settings.CHANNEL_VIDEOS_DEFAULT_PUBLIC.get()) return null;
-
             final boolean hasContinuation = continuation != null && !continuation.isEmpty();
+
+            if (formDataSize != 0) {
+                // YouTube refreshes the tab (e.g. coming back to it) with "no filter selected".
+                // Turn that into Public, unless the user turned the filter off themselves.
+                if (hasContinuation && NO_FILTER_FORM_DATA_HEX.equals(formDataHex)) {
+                    final String channel = RootView.getBrowseId();
+                    if (channel.startsWith("UC") && !channel.equals(userChoiceBrowseId)) {
+                        Logger.printDebug(() -> "Requesting public videos (tab refresh)");
+                        return fromHex(PUBLIC_FORM_DATA_HEX);
+                    }
+                }
+                return null; // A filter is set, or the user turned it off.
+            }
+
+
             final boolean videosTab = hasContinuation
                     // Switching to the Videos tab: a short continuation carrying the channel and tab params.
                     ? isVideosTabContinuation(continuation)
@@ -202,19 +235,70 @@ public final class ChannelPublicVideosFilter extends Filter {
         lastBrowseId = browseId;
         lastSeenMs = now;
         if (newVisit) {
-            appliedThisVisit = false;
+            userChoiceBrowseId = "";
         }
-        if (appliedThisVisit) {
-            return;
+        Utils.runOnMainThreadDelayed(() -> {
+            watchChipTouches();
+            trySelectPublic(browseId, 1);
+        }, ATTEMPT_DELAY_MS);
+    }
+
+    /**
+     * Notes when the user touches the Public or Members only chip, so their choice is kept.
+     * Taps made here use performClick() and never pass through this.
+     */
+    private static void watchChipTouches() {
+        Activity activity = Utils.getActivity();
+        if (activity == null) return;
+        Window window = activity.getWindow();
+        if (window == null || watchedWindows.containsKey(window)) return;
+        Window.Callback original = window.getCallback();
+        if (original == null) return;
+        window.setCallback((Window.Callback) Proxy.newProxyInstance(
+                Window.Callback.class.getClassLoader(), new Class<?>[]{Window.Callback.class},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("dispatchTouchEvent")) {
+                        onTouch(window, (MotionEvent) args[0]);
+                    }
+                    try {
+                        return method.invoke(original, args);
+                    } catch (InvocationTargetException ex) {
+                        throw ex.getCause();
+                    }
+                }));
+        watchedWindows.put(window, Boolean.TRUE);
+    }
+
+    private static void onTouch(Window window, MotionEvent event) {
+        try {
+            if (event.getActionMasked() != MotionEvent.ACTION_UP) return;
+            final String browseId = RootView.getBrowseId();
+            if (!browseId.startsWith("UC")) return;
+            View root = window.getDecorView();
+            final int x = (int) event.getRawX();
+            final int y = (int) event.getRawY();
+            if (touches(findChip(root, PUBLIC_LABEL), x, y) || touches(findChip(root, MEMBERS_LABEL), x, y)) {
+                Logger.printDebug(() -> "User picked a filter chip on " + browseId);
+                userChoiceBrowseId = browseId;
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "ChannelPublicVideosFilter onTouch failure", ex);
         }
-        appliedThisVisit = true;
-        Utils.runOnMainThreadDelayed(() -> trySelectPublic(browseId, 1), ATTEMPT_DELAY_MS);
+    }
+
+    private static boolean touches(@Nullable View view, int x, int y) {
+        if (view == null) return false;
+        Rect rect = new Rect();
+        return view.getGlobalVisibleRect(rect) && rect.contains(x, y);
     }
 
     private static void trySelectPublic(String browseId, int attempt) {
         try {
             if (!browseId.equals(RootView.getBrowseId())) {
                 return; // Left the channel.
+            }
+            if (browseId.equals(userChoiceBrowseId)) {
+                return; // The user picked a filter (or none) themselves.
             }
             Activity activity = Utils.getActivity();
             View root = activity == null ? null : activity.getWindow().getDecorView();
@@ -226,12 +310,22 @@ public final class ChannelPublicVideosFilter extends Filter {
                 }
                 return;
             }
-            if (looksDifferent(publicChip, membersChip)) {
-                Logger.printDebug(() -> "Public or Members only already selected");
-                return;
-            }
-            Logger.printDebug(() -> "Selecting Public chip for " + browseId);
-            publicChip.performClick();
+            readChipFills(activity.getWindow(), publicChip, membersChip, (pubLum, memLum) -> {
+                Logger.printDebug(() -> "Chip luminance: public=" + pubLum + " members=" + memLum);
+                if (pubLum < 0 || Math.abs(pubLum - memLum) > 60) {
+                    return; // Unknown, or Public / Members only already selected.
+                }
+                if (!browseId.equals(RootView.getBrowseId()) || browseId.equals(userChoiceBrowseId)) {
+                    return;
+                }
+                final long now = System.currentTimeMillis();
+                if (now - lastTapMs < 2000) {
+                    return; // Give the last tap time to take effect.
+                }
+                lastTapMs = now;
+                Logger.printDebug(() -> "Selecting Public chip for " + browseId);
+                publicChip.performClick();
+            });
         } catch (Exception ex) {
             Logger.printException(() -> "trySelectPublic failure", ex);
         }
@@ -257,26 +351,43 @@ public final class ChannelPublicVideosFilter extends Filter {
         return null;
     }
 
-    /**
-     * Compares the fill color near each chip's left edge (away from the label).
-     */
-    private static boolean looksDifferent(View a, View b) {
-        int colorA = chipFillColor(a);
-        int colorB = chipFillColor(b);
-        return Math.abs(luminance(colorA) - luminance(colorB)) > 60;
+    private interface ChipFills {
+        void onRead(int publicLuminance, int membersLuminance);
     }
 
-    private static int chipFillColor(View chip) {
-        int w = chip.getWidth();
-        int h = chip.getHeight();
-        if (w <= 0 || h <= 0) {
-            return Color.TRANSPARENT;
+    /**
+     * Reads each chip's fill from the screen, near its left edge (away from the label).
+     * Chips are drawn by their parent, so drawing the chip view itself gives nothing.
+     */
+    private static void readChipFills(Window window, View publicChip, View membersChip, ChipFills callback) {
+        Rect pub = new Rect();
+        Rect mem = new Rect();
+        if (!publicChip.getGlobalVisibleRect(pub) || !membersChip.getGlobalVisibleRect(mem)) {
+            callback.onRead(-1, -1);
+            return;
         }
-        Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        chip.draw(new Canvas(bitmap));
-        int color = bitmap.getPixel(Math.min(Utils.dipToPixels(4), w - 1), h / 2);
-        bitmap.recycle();
-        return color;
+        final int[] windowPos = new int[2];
+        window.getDecorView().getLocationOnScreen(windowPos);
+        final int inset = Utils.dipToPixels(4);
+        Rect area = new Rect(pub);
+        area.union(mem);
+        area.offset(-windowPos[0], -windowPos[1]);
+        Bitmap bitmap = Bitmap.createBitmap(area.width(), area.height(), Bitmap.Config.ARGB_8888);
+        PixelCopy.request(window, area, bitmap, result -> {
+            int pubLum = -1, memLum = -1;
+            if (result == PixelCopy.SUCCESS) {
+                pubLum = luminance(sample(bitmap, pub.left + inset - windowPos[0] - area.left, pub.centerY() - windowPos[1] - area.top));
+                memLum = luminance(sample(bitmap, mem.left + inset - windowPos[0] - area.left, mem.centerY() - windowPos[1] - area.top));
+            }
+            bitmap.recycle();
+            callback.onRead(pubLum, memLum);
+        }, new Handler(Looper.getMainLooper()));
+    }
+
+    private static int sample(Bitmap bitmap, int x, int y) {
+        x = Math.max(0, Math.min(x, bitmap.getWidth() - 1));
+        y = Math.max(0, Math.min(y, bitmap.getHeight() - 1));
+        return bitmap.getPixel(x, y);
     }
 
     private static int luminance(int color) {
