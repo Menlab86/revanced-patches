@@ -307,6 +307,7 @@ val overlayButtonsPatch = resourcePatch(
 
         // Inject hooks for overlay buttons.
         setOf(
+            "ActionsMenuButton",
             "AlwaysRepeatButton",
             "AlwaysVisibleTimestampButton",
             "CopyVideoUrlButton",
@@ -334,6 +335,7 @@ val overlayButtonsPatch = resourcePatch(
             ResourceGroup(
                 "drawable",
                 "revanced_overlay_button_background.xml",
+                "revanced_actions_menu_button.xml",
                 "playlist_repeat_button.xml",
                 "playlist_shuffle_button.xml",
                 "revanced_always_visible_timestamp_button_icon.xml",

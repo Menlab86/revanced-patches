@@ -58,6 +58,7 @@ object CopyVideoUrlTimestampButton {
 
     private fun isButtonEnabled(): Boolean {
         return Settings.OVERLAY_BUTTON_COPY_VIDEO_URL_TIMESTAMP.get()
+                && !ActionsMenuButton.isInMenu()
                 && !isAdProgressTextVisible()
     }
 
