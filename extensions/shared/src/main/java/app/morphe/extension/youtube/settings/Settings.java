@@ -805,6 +805,10 @@ public class Settings extends SharedYouTubeSettings {
             "revanced_whitelist_button,revanced_copy_video_url_button,revanced_copy_video_url_timestamp_button,revanced_external_download_button,revanced_play_all_button,setting:revanced_always_visible_timestamp_enabled");
     public static final BooleanSetting OVERLAY_BUTTON_ROTATE = new BooleanSetting("revanced_overlay_button_rotate", FALSE);
     public static final BooleanSetting OVERLAY_BUTTON_ROTATE_FULLSCREEN = new BooleanSetting("revanced_overlay_button_rotate_fullscreen", FALSE);
+    public static final BooleanSetting OVERLAY_BUTTON_ROTATE_FOLDED = new BooleanSetting("revanced_overlay_button_rotate_folded", FALSE, parent(OVERLAY_BUTTON_ROTATE));
+    public static final BooleanSetting OVERLAY_BUTTON_ROTATE_UNFOLDED = new BooleanSetting("revanced_overlay_button_rotate_unfolded", TRUE, parent(OVERLAY_BUTTON_ROTATE));
+    public static final BooleanSetting OVERLAY_BUTTON_ROTATE_FULLSCREEN_FOLDED = new BooleanSetting("revanced_overlay_button_rotate_fullscreen_folded", FALSE, parent(OVERLAY_BUTTON_ROTATE_FULLSCREEN));
+    public static final BooleanSetting OVERLAY_BUTTON_ROTATE_FULLSCREEN_UNFOLDED = new BooleanSetting("revanced_overlay_button_rotate_fullscreen_unfolded", TRUE, parent(OVERLAY_BUTTON_ROTATE_FULLSCREEN));
     public static final BooleanSetting OVERLAY_BUTTON_VIDEO_POSITION = new BooleanSetting("revanced_overlay_button_video_position", FALSE);
     /** Vertical position of the fullscreen video: 0 = top, 50 = center, 100 = bottom. */
     public static final IntegerSetting FULLSCREEN_VIDEO_POSITION = new IntegerSetting("revanced_fullscreen_video_position_percent", 50,

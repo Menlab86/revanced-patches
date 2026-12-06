@@ -57,7 +57,9 @@ object RotateButton {
 
     private fun isButtonEnabled(): Boolean {
         return Settings.OVERLAY_BUTTON_ROTATE.get()
-                && PackageUtils.isTablet()
+                // Unfolded (large screen) or folded, as the user chose.
+                && (if (PackageUtils.isTablet()) Settings.OVERLAY_BUTTON_ROTATE_UNFOLDED.get()
+                    else Settings.OVERLAY_BUTTON_ROTATE_FOLDED.get())
                 && !isAdProgressTextVisible()
     }
 

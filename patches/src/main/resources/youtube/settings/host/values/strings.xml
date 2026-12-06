@@ -3266,6 +3266,10 @@ Tap and hold to rotate to reverse landscape and toggle fullscreen."</string>
 Open the menu and tap Edit menu to choose which buttons go in it."</string>
     <string name="revanced_actions_menu_edit">Edit menu</string>
     <string name="revanced_actions_menu_edit_title">Buttons in the menu</string>
+    <string name="revanced_overlay_button_rotate_folded_title">Show when folded</string>
+    <string name="revanced_overlay_button_rotate_folded_summary">Show this button on the cover screen.</string>
+    <string name="revanced_overlay_button_rotate_unfolded_title">Show when unfolded</string>
+    <string name="revanced_overlay_button_rotate_unfolded_summary">Show this button on the large inner screen.</string>
     <string name="revanced_overlay_button_video_position_title">Show video position button</string>
     <string name="revanced_overlay_button_video_position_summary">"In fullscreen, tap to set exactly where the video sits with a slider.
 Tap and hold to reset to center."</string>

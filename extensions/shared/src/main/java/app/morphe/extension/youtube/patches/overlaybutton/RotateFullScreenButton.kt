@@ -60,8 +60,9 @@ object RotateFullScreenButton {
         if (!Settings.OVERLAY_BUTTON_ROTATE_FULLSCREEN.get()) return false
         if (isAdProgressTextVisible()) return false
 
-        // Show only on genuine tablets.
-        return PackageUtils.isTablet()
+        // Unfolded (large screen) or folded, as the user chose.
+        return if (PackageUtils.isTablet()) Settings.OVERLAY_BUTTON_ROTATE_FULLSCREEN_UNFOLDED.get()
+        else Settings.OVERLAY_BUTTON_ROTATE_FULLSCREEN_FOLDED.get()
     }
 
     private fun onClick(view: View, controlsView: View) {
