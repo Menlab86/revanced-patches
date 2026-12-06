@@ -2,10 +2,19 @@ package app.morphe.extension.youtube.patches.overlaybutton
 
 import android.app.AlertDialog
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Rect
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
+import app.morphe.extension.shared.settings.BooleanSetting
 import app.morphe.extension.shared.utils.Logger
+import app.morphe.extension.shared.utils.ResourceType
+import app.morphe.extension.shared.utils.ResourceUtils
+import app.morphe.extension.shared.utils.Utils
 import app.morphe.extension.shared.utils.StringRef.str
 import app.morphe.extension.youtube.settings.Settings
 import app.morphe.extension.youtube.shared.PlayerControlButton
@@ -41,6 +50,26 @@ object ActionsMenuButton {
         "revanced_google_vot_button" to "Google voice over translation",
         "fullscreen_video_scale_button" to "Video scale",
     )
+
+    /** Prefix for quick setting switches in the saved menu list. */
+    private const val SWITCH_PREFIX = "setting:"
+
+    private class QuickSwitch(val setting: BooleanSetting, val label: String, vararg val icons: String) {
+        val id get() = SWITCH_PREFIX + setting.key
+    }
+
+    private val SWITCHES = listOf(
+        QuickSwitch(Settings.ALWAYS_VISIBLE_TIMESTAMP_ENABLED, "Always visible timestamp", "yt_outline_stopwatch_black_24"),
+        QuickSwitch(Settings.ALWAYS_REPEAT, "Always repeat", "yt_outline_arrow_repeat_1_black_24"),
+        QuickSwitch(Settings.HOLD_LEFT_TO_REWIND, "Hold left side to rewind", "yt_fill_experimental_fast_rewind_vd_theme_24", "quantum_ic_fast_rewind_white_24"),
+        QuickSwitch(Settings.HOLD_SPEED_RIGHT_SIDE_ONLY, "Hold to speed up: right side only", "yt_outline_play_arrow_half_circle_black_24", "yt_outline_experimental_play_circle_half_dashed_black_24"),
+        QuickSwitch(Settings.SB_ENABLED, "SponsorBlock", "revanced_sb_logo"),
+        QuickSwitch(Settings.HIDE_MEMBERS_ONLY_VIDEOS, "Hide members-only videos", "yt_outline_memberships_black_24"),
+        QuickSwitch(Settings.CHANNEL_VIDEOS_DEFAULT_PUBLIC, "Channel videos open on Public", "yt_outline_memberships_black_24"),
+    )
+
+    private const val EDIT_ICON = "yt_outline_pencil_black_24"
+    private const val FALLBACK_ICON = "yt_outline_gear_black_24"
 
     private var instance: PlayerControlButton? = null
 
@@ -128,16 +157,24 @@ object ActionsMenuButton {
                 if (button.buttonId !in chosen) continue
                 val imageView = button.imageView() ?: continue
                 val item = ExtendedUtils.createItemLayout(context, labelFor(button), 0)
-                // Use the button's own current icon (e.g. muted / unmuted).
-                (item.getChildAt(0) as? ImageView)?.apply {
-                    setImageDrawable(imageView.drawable?.constantState?.newDrawable()?.mutate())
-                    visibility = View.VISIBLE
-                }
+                setIcon(item, snapshot(imageView.drawable))
                 actionsMap[item] = Runnable { imageView.performClick() }
                 mainLayout.addView(item)
             }
 
-            val edit = ExtendedUtils.createItemLayout(context, str("revanced_actions_menu_edit"), 0)
+            for (switch in SWITCHES) {
+                if (switch.id !in chosen) continue
+                val state = if (switch.setting.get()) "On" else "Off"
+                val item = ExtendedUtils.createItemLayout(context, "${switch.label}: $state", iconId(*switch.icons))
+                actionsMap[item] = Runnable {
+                    val enabled = !switch.setting.get()
+                    switch.setting.save(enabled)
+                    Utils.showToastShort("${switch.label}: ${if (enabled) "On" else "Off"}")
+                }
+                mainLayout.addView(item)
+            }
+
+            val edit = ExtendedUtils.createItemLayout(context, str("revanced_actions_menu_edit"), iconId(EDIT_ICON))
             actionsMap[edit] = Runnable { showEditDialog(context) }
             mainLayout.addView(edit)
 
@@ -147,18 +184,57 @@ object ActionsMenuButton {
         }
     }
 
+    private fun iconId(vararg names: String): Int {
+        for (name in listOf(*names, FALLBACK_ICON)) {
+            val id = ResourceUtils.getIdentifier(name, ResourceType.DRAWABLE)
+            if (id != 0) return id
+        }
+        return 0
+    }
+
+    private fun setIcon(item: LinearLayout, icon: Drawable?) {
+        val iconView = item.getChildAt(0) as? ImageView ?: return
+        if (icon != null) {
+            iconView.setImageDrawable(icon)
+        } else {
+            iconView.setImageResource(iconId())
+        }
+        iconView.visibility = View.VISIBLE
+    }
+
+    /**
+     * Copy of a button's current icon. Drawn icons (speed, quality) can't be cloned,
+     * so they are drawn into a bitmap.
+     */
+    private fun snapshot(drawable: Drawable?): Drawable? {
+        if (drawable == null) return null
+        drawable.constantState?.newDrawable()?.mutate()?.let { return it }
+        return try {
+            val size = Utils.dipToPixels(48f)
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val oldBounds = Rect(drawable.bounds)
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(Canvas(bitmap))
+            drawable.bounds = oldBounds
+            BitmapDrawable(Utils.getContext().resources, bitmap)
+        } catch (ex: Exception) {
+            null
+        }
+    }
+
     private fun showEditDialog(context: Context) {
         try {
             val buttons = candidates(true).filter { it.imageView() != null }
             val chosen = chosenIds().toMutableSet()
-            val labels = buttons.map { labelFor(it) }.toTypedArray()
-            val checked = BooleanArray(buttons.size) { buttons[it].buttonId in chosen }
+            val ids = buttons.map { it.buttonId } + SWITCHES.map { it.id }
+            val labels = (buttons.map { labelFor(it) } + SWITCHES.map { "${it.label} (switch)" }).toTypedArray()
+            val checked = BooleanArray(ids.size) { ids[it] in chosen }
 
             AlertDialog.Builder(context)
                 .setTitle(str("revanced_actions_menu_edit_title"))
                 .setMultiChoiceItems(labels, checked) { _, which, isChecked ->
-                    if (isChecked) chosen.add(buttons[which].buttonId)
-                    else chosen.remove(buttons[which].buttonId)
+                    if (isChecked) chosen.add(ids[which])
+                    else chosen.remove(ids[which])
                 }
                 .setPositiveButton(android.R.string.ok) { _, _ ->
                     // Keep ids of buttons not created in this player too.

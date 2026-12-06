@@ -802,7 +802,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting OVERLAY_BUTTON_WHITELIST = new BooleanSetting("revanced_overlay_button_whitelist", FALSE);
     public static final BooleanSetting OVERLAY_BUTTON_ACTIONS_MENU = new BooleanSetting("revanced_overlay_button_actions_menu", FALSE);
     public static final StringSetting OVERLAY_BUTTON_ACTIONS_MENU_ITEMS = new StringSetting("revanced_overlay_button_actions_menu_items",
-            "revanced_whitelist_button,revanced_copy_video_url_button,revanced_copy_video_url_timestamp_button,revanced_external_download_button,revanced_play_all_button");
+            "revanced_whitelist_button,revanced_copy_video_url_button,revanced_copy_video_url_timestamp_button,revanced_external_download_button,revanced_play_all_button,setting:revanced_always_visible_timestamp_enabled");
     public static final BooleanSetting OVERLAY_BUTTON_ROTATE = new BooleanSetting("revanced_overlay_button_rotate", FALSE);
     public static final BooleanSetting OVERLAY_BUTTON_ROTATE_FULLSCREEN = new BooleanSetting("revanced_overlay_button_rotate_fullscreen", FALSE);
     public static final BooleanSetting OVERLAY_BUTTON_VIDEO_POSITION = new BooleanSetting("revanced_overlay_button_video_position", FALSE);

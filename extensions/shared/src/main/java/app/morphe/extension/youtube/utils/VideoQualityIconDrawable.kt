@@ -34,9 +34,9 @@ class VideoQualityIconDrawable : Drawable() {
             // We'll just take the numeric part if it starts with a number, else keep it.
             val match = Regex("^(\\d+)").find(quality)
             qualityText = match?.value ?: if (quality.contains("Auto", ignoreCase = true)) "Auto" else quality
-            // Premium (higher bitrate) streams: "1080p Premium" -> "1080+".
+            // Premium (higher bitrate) streams: "1080p Premium" -> "1080P".
             if (match != null && quality.contains("Premium", ignoreCase = true)) {
-                qualityText += "+"
+                qualityText += "P"
             }
         }
         
