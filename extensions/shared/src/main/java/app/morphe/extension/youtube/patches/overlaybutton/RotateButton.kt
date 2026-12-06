@@ -105,9 +105,8 @@ object RotateButton {
     }
 
     private fun animateRotation(view: View, isReverse: Boolean = false) {
-        view.animate()
-            .rotationBy(if (isReverse) -360f else 360f)
-            .setDuration(500)
-            .start()
+        // No spin animation: just make sure the icon stays upright.
+        view.animate().cancel()
+        view.rotation = 0f
     }
 }
