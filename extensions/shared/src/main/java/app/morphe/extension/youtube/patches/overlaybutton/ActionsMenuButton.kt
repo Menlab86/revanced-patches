@@ -206,8 +206,13 @@ object ActionsMenuButton {
      * Copy of a button's current icon. Drawn icons (speed, quality) can't be cloned,
      * so they are drawn into a bitmap.
      */
-    private fun snapshot(drawable: Drawable?): Drawable? {
-        if (drawable == null) return null
+    private fun snapshot(shown: Drawable?): Drawable? {
+        // Player icons are wrapped in a blurred shadow for contrast over video; the menu
+        // needs the plain icon, or the tinted shadow makes it look smudged.
+        var drawable = shown ?: return null
+        while (drawable is android.graphics.drawable.DrawableWrapper) {
+            drawable = drawable.drawable ?: break
+        }
         drawable.constantState?.newDrawable()?.mutate()?.let { return it }
         return try {
             val size = Utils.dipToPixels(48f)
