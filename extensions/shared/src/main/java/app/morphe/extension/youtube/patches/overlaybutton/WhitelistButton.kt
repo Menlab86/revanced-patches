@@ -59,7 +59,6 @@ object WhitelistButton {
 
     private fun isButtonEnabled(): Boolean {
         return Settings.OVERLAY_BUTTON_WHITELIST.get()
-                && !ActionsMenuButton.isInMenu()
                 && !isAdProgressTextVisible()
     }
 

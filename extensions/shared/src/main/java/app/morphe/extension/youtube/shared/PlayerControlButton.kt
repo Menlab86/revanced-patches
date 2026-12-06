@@ -31,6 +31,13 @@ class PlayerControlButton(
     onClickListener: View.OnClickListener,
     onLongClickListener: View.OnLongClickListener? = null,
 ) {
+    val buttonId: String = imageViewButtonId
+
+    /**
+     * Whether the button would be shown on the player if it were not in the actions menu.
+     */
+    fun isAvailable(): Boolean = baseVisibility.shouldBeShown()
+
     fun interface PlayerControlButtonVisibility {
         /**
          * @return If the button should be shown when the player overlay is visible.
@@ -46,6 +53,7 @@ class PlayerControlButton(
      */
     private val placeHolderRef: WeakReference<View?>
     private val visibilityCheck: PlayerControlButtonVisibility
+    private val baseVisibility: PlayerControlButtonVisibility
     private var isVisible: Boolean
     private var lastTimeSetVisible: Long = 0L
 
@@ -66,7 +74,12 @@ class PlayerControlButton(
         }
         placeHolderRef = WeakReference<View?>(tempPlaceholder)
 
-        visibilityCheck = buttonVisibility
+        baseVisibility = buttonVisibility
+        visibilityCheck = PlayerControlButtonVisibility {
+            buttonVisibility.shouldBeShown()
+                    && !app.morphe.extension.youtube.patches.overlaybutton.ActionsMenuButton.isInMenu(imageViewButtonId)
+        }
+        registry[imageViewButtonId] = WeakReference(this)
         buttonRef = WeakReference<ImageView?>(imageView)
         isVisible = false
         applySlotWidth()
@@ -379,6 +392,19 @@ class PlayerControlButton(
     }
 
     companion object {
+        /** Every button by its view id, in the order they were created. */
+        private val registry = LinkedHashMap<String, WeakReference<PlayerControlButton>>()
+
+        /** Buttons that can be put in the actions menu: id to button, in player order. */
+        @JvmStatic
+        fun registeredButtons(): Map<String, PlayerControlButton> {
+            val result = LinkedHashMap<String, PlayerControlButton>()
+            for ((id, ref) in registry) {
+                ref.get()?.let { result[id] = it }
+            }
+            return result
+        }
+
         private val fadeInDuration: Int = ResourceUtils.getInteger("fade_duration_fast")
         private val fadeOutDuration: Int = ResourceUtils.getInteger("fade_duration_scheduled")
 

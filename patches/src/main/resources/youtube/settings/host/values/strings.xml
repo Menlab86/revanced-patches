@@ -3262,14 +3262,10 @@ Tap and hold to rotate to reverse landscape and toggle fullscreen."</string>
     <string name="revanced_whitelist_playback_speed_value">%1$sx</string>
     <string name="revanced_whitelist_playback_speed_reset">Reset</string>
     <string name="revanced_overlay_button_actions_menu_title">Put action buttons in a menu</string>
-    <string name="revanced_overlay_button_actions_menu_summary">"Shows one menu button instead of separate buttons for whitelist, copy link, copy link with timestamp, external download and play all.
-Only the actions turned on below appear in the menu."</string>
-    <string name="revanced_actions_menu_whitelist">Whitelist this channel</string>
-    <string name="revanced_actions_menu_whitelisted_channels">Whitelisted channels</string>
-    <string name="revanced_actions_menu_copy_url">Copy link</string>
-    <string name="revanced_actions_menu_copy_url_timestamp">Copy link at current time</string>
-    <string name="revanced_actions_menu_external_download">Download</string>
-    <string name="revanced_actions_menu_play_all">Play all</string>
+    <string name="revanced_overlay_button_actions_menu_summary">"Shows one menu button that holds the player buttons you choose, instead of showing them on the player.
+Open the menu and tap Edit menu to choose which buttons go in it."</string>
+    <string name="revanced_actions_menu_edit">Edit menu</string>
+    <string name="revanced_actions_menu_edit_title">Buttons in the menu</string>
     <string name="revanced_overlay_button_video_position_title">Show video position button</string>
     <string name="revanced_overlay_button_video_position_summary">"In fullscreen, tap to set exactly where the video sits with a slider.
 Tap and hold to reset to center."</string>

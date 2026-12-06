@@ -801,6 +801,8 @@ public class Settings extends SharedYouTubeSettings {
     public static final EnumSetting<PlaylistIdPrefix> OVERLAY_BUTTON_PLAY_ALL_TYPE = new EnumSetting<>("revanced_overlay_button_play_all_type", PlaylistIdPrefix.ALL_CONTENTS_WITH_TIME_DESCENDING, parent(OVERLAY_BUTTON_PLAY_ALL));
     public static final BooleanSetting OVERLAY_BUTTON_WHITELIST = new BooleanSetting("revanced_overlay_button_whitelist", FALSE);
     public static final BooleanSetting OVERLAY_BUTTON_ACTIONS_MENU = new BooleanSetting("revanced_overlay_button_actions_menu", FALSE);
+    public static final StringSetting OVERLAY_BUTTON_ACTIONS_MENU_ITEMS = new StringSetting("revanced_overlay_button_actions_menu_items",
+            "revanced_whitelist_button,revanced_copy_video_url_button,revanced_copy_video_url_timestamp_button,revanced_external_download_button,revanced_play_all_button");
     public static final BooleanSetting OVERLAY_BUTTON_ROTATE = new BooleanSetting("revanced_overlay_button_rotate", FALSE);
     public static final BooleanSetting OVERLAY_BUTTON_ROTATE_FULLSCREEN = new BooleanSetting("revanced_overlay_button_rotate_fullscreen", FALSE);
     public static final BooleanSetting OVERLAY_BUTTON_VIDEO_POSITION = new BooleanSetting("revanced_overlay_button_video_position", FALSE);

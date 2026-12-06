@@ -60,7 +60,6 @@ object ExternalDownloadButton {
 
     private fun isButtonEnabled(): Boolean {
         return Settings.OVERLAY_BUTTON_EXTERNAL_DOWNLOADER.get()
-                && !ActionsMenuButton.isInMenu()
                 && !isAdProgressTextVisible()
     }
 

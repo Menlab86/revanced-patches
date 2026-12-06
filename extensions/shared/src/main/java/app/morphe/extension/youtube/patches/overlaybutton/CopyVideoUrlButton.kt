@@ -58,7 +58,6 @@ object CopyVideoUrlButton {
 
     private fun isButtonEnabled(): Boolean {
         return Settings.OVERLAY_BUTTON_COPY_VIDEO_URL.get()
-                && !ActionsMenuButton.isInMenu()
                 && !isAdProgressTextVisible()
     }
 

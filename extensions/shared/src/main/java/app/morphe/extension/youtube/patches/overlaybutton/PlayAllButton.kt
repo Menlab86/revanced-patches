@@ -58,7 +58,6 @@ object PlayAllButton {
 
     private fun isButtonEnabled(): Boolean {
         return Settings.OVERLAY_BUTTON_PLAY_ALL.get()
-                && !ActionsMenuButton.isInMenu()
                 && !isAdProgressTextVisible()
     }
 
