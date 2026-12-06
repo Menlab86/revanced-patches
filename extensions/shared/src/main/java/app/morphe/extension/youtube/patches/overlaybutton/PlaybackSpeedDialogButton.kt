@@ -68,6 +68,7 @@ object PlaybackSpeedDialogButton {
     @JvmStatic
     fun setVisibilityImmediate(visible: Boolean) {
         instance?.setVisibilityImmediate(visible)
+        if (visible) refreshSpeedLabel()
     }
 
     /**
@@ -76,6 +77,20 @@ object PlaybackSpeedDialogButton {
     @JvmStatic
     fun setVisibility(visible: Boolean, animated: Boolean) {
         instance?.setVisibility(visible, animated)
+        if (visible) refreshSpeedLabel()
+    }
+
+    /**
+     * Reads the speed from the player itself when possible: some speed changes
+     * (e.g. YouTube resetting it on a new video) never pass through the tracked value.
+     */
+    private fun refreshSpeedLabel() {
+        try {
+            val fromPlayer = VideoInformation.getPlaybackSpeedFromPlayer()
+            speedIcon?.updateSpeed(if (fromPlayer > 0f) fromPlayer else VideoInformation.getPlaybackSpeed())
+        } catch (ex: Exception) {
+            Logger.printException({ "refreshSpeedLabel failure" }, ex)
+        }
     }
 
     private fun isButtonEnabled(): Boolean {
@@ -109,4 +124,4 @@ object PlaybackSpeedDialogButton {
             )
         }
     }
-}
+}

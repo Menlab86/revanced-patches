@@ -232,8 +232,15 @@ public final class VideoInformation {
         videoIdSet = false;
         videoTime = -1;
         videoLength = 0;
+        final boolean speedChanged = playbackSpeed != DEFAULT_YOUTUBE_PLAYBACK_SPEED;
         playbackSpeed = DEFAULT_YOUTUBE_PLAYBACK_SPEED;
         playbackAudioPitch = DEFAULT_PLAYBACK_AUDIO_PITCH;
+        if (speedChanged) {
+            // Let listeners (e.g. the speed button label) know the new video starts at normal speed.
+            for (Runnable r : playbackSpeedChangeListeners) {
+                try { r.run(); } catch (Exception e) { Logger.printException(() -> "Playback speed listener", e); }
+            }
+        }
         Logger.printDebug(() -> "Initialized Player");
     }
 
